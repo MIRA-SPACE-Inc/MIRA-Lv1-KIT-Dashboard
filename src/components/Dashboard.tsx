@@ -10,30 +10,38 @@ interface DashboardProps {
 const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const [data, setData] = useState<any>(null);
   const [imageSrc, setImageSrc] = useState<string>("");
-  // 프로토콜이 없으면 http:// 자동 추가
+
+  // Ensure protocol on baseUrl
   const apiBase = baseUrl.match(/^https?:\/\//)
     ? baseUrl.replace(/\/$/, "")
     : `http://${baseUrl}`;
 
   const authHeader = "Basic " + btoa(`${user}:${pass}`);
+  const isDev = import.meta.env.DEV;
 
-  // 공통 proxy fetch 함수
+  // Unified fetch: dev → direct, prod → proxy
   const proxyFetch = async (
     path: string,
     timestamp = false
   ): Promise<Response> => {
-    const url = new URL("/api/proxy", window.location.origin);
-    url.searchParams.set("host", apiBase);
-    url.searchParams.set("path", path);
-    if (timestamp) url.searchParams.set("t", Date.now().toString());
-    return fetch(url.toString(), {
+    let urlStr: string;
+    if (isDev) {
+      urlStr = `${apiBase}/${path}` + (timestamp ? `?t=${Date.now()}` : "");
+    } else {
+      const u = new URL("/api/proxy", window.location.origin);
+      u.searchParams.set("host", apiBase);
+      u.searchParams.set("path", path);
+      if (timestamp) u.searchParams.set("t", Date.now().toString());
+      urlStr = u.toString();
+    }
+    return fetch(urlStr, {
       method: "GET",
       headers: { Authorization: authHeader },
       cache: "no-store",
     });
   };
 
-  // 데이터 주기적 가져오기
+  // Poll sensor data every second
   useEffect(() => {
     const fetchData = async (): Promise<void> => {
       try {
@@ -52,7 +60,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     return () => clearInterval(id);
   }, [apiBase, authHeader]);
 
-  // 카메라 캡처
+  // Capture image
   const capture = async (): Promise<void> => {
     try {
       const res = await proxyFetch("capture");
@@ -67,7 +75,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     }
   };
 
-  // 사진 다운로드
+  // Download displayed image
   const downloadPhoto = (): void => {
     if (!imageSrc) {
       void capture().then(() => downloadPhoto());
@@ -81,7 +89,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     a.remove();
   };
 
-  // CSV 다운로드
+  // Download CSV
   const downloadCSV = async (): Promise<void> => {
     try {
       const res = await proxyFetch("export_csv");
@@ -104,7 +112,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     }
   };
 
-  // 장치 제어
+  // Control endpoints
   const control = async (path: string): Promise<void> => {
     try {
       const res = await proxyFetch(path);
@@ -119,49 +127,49 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       <h2>Dashboard</h2>
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
         <button
-          onClick={() => {
+          onClick={(): void => {
             void control("flash_on");
           }}
         >
           Flash On
         </button>
         <button
-          onClick={() => {
+          onClick={(): void => {
             void control("flash_off");
           }}
         >
           Flash Off
         </button>
         <button
-          onClick={() => {
+          onClick={(): void => {
             void control("uno_led_on");
           }}
         >
           UNO LED On
         </button>
         <button
-          onClick={() => {
+          onClick={(): void => {
             void control("uno_led_off");
           }}
         >
           UNO LED Off
         </button>
         <button
-          onClick={() => {
+          onClick={(): void => {
             void capture();
           }}
         >
           Capture
         </button>
         <button
-          onClick={() => {
+          onClick={(): void => {
             downloadPhoto();
           }}
         >
           Download Photo
         </button>
         <button
-          onClick={() => {
+          onClick={(): void => {
             void downloadCSV();
           }}
         >
