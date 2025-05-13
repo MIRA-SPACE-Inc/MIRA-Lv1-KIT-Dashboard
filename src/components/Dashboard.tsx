@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
-import type { FC } from "react";
+import { useEffect, useState, FC } from "react";
+import Logo from "../assets/Logo_w.png";
+import MiraLogo from "../assets/mira-launchpad.png";
 
 interface DashboardProps {
   baseUrl: string;
@@ -123,69 +124,77 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   };
 
   return (
-    <div style={{ padding: "1rem" }}>
-      <h2>Dashboard</h2>
-      <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-        <button
-          onClick={(): void => {
-            void control("flash_on");
-          }}
-        >
-          Flash On
-        </button>
-        <button
-          onClick={(): void => {
-            void control("flash_off");
-          }}
-        >
-          Flash Off
-        </button>
-        <button
-          onClick={(): void => {
-            void control("uno_led_on");
-          }}
-        >
-          UNO LED On
-        </button>
-        <button
-          onClick={(): void => {
-            void control("uno_led_off");
-          }}
-        >
-          UNO LED Off
-        </button>
-        <button
-          onClick={(): void => {
-            void capture();
-          }}
-        >
-          Capture
-        </button>
-        <button
-          onClick={(): void => {
-            downloadPhoto();
-          }}
-        >
-          Download Photo
-        </button>
-        <button
-          onClick={(): void => {
-            void downloadCSV();
-          }}
-        >
-          Download CSV
-        </button>
-      </div>
-      {imageSrc && (
-        <div style={{ marginTop: "1rem" }}>
-          <img src={imageSrc} alt="capture" style={{ maxWidth: "100%" }} />
-        </div>
-      )}
-      <pre
-        style={{ marginTop: "1rem", background: "#f5f5f5", padding: "1rem" }}
+    <div style={{ display: "flex", height: "100vh", width: "100vw" }}>
+      {/* Sidebar */}
+      <aside
+        style={{
+          width: 250,
+          background: "#111",
+          color: "#fff",
+          display: "flex",
+          flexDirection: "column",
+          justifyContent: "space-between",
+          alignItems: "center",
+          padding: "1rem",
+        }}
       >
-        {JSON.stringify(data, null, 2)}
-      </pre>
+        <div style={{ textAlign: "center", width: "100%" }}>
+          <img
+            src={Logo}
+            alt="Logo"
+            style={{ width: 200, marginBottom: "1rem" }}
+          />
+          {/* <h1
+            style={{
+              fontFamily: "Helvetica, Arial",
+              fontSize: "1.5rem",
+              margin: 0,
+            }}
+          >
+            MIRA-LAUNCHPAD
+          </h1> */}
+          <h3
+            style={{
+              fontFamily: "Helvetica, Arial",
+              marginTop: "2rem",
+              marginBottom: "1rem",
+            }}
+          >
+            MIRA-LAUNCHPAD
+            <br />
+            DASHBOARD
+          </h3>
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "0.5rem",
+              width: "100%",
+            }}
+          >
+            <button onClick={() => control("flash_on")}>Flash On</button>
+            <button onClick={() => control("flash_off")}>Flash Off</button>
+            <button onClick={() => control("uno_led_on")}>UNO LED On</button>
+            <button onClick={() => control("uno_led_off")}>UNO LED Off</button>
+            <button onClick={() => capture()}>Capture</button>
+            <button onClick={() => downloadPhoto()}>Download Photo</button>
+            <button onClick={() => downloadCSV()}>Download CSV</button>
+          </div>
+        </div>
+        <img src={MiraLogo} alt="mira" style={{ width: "80%" }} />
+      </aside>
+
+      {/* Main Content */}
+      <main style={{ flex: 1, padding: "1rem", overflow: "auto" }}>
+        {imageSrc && (
+          <div style={{ marginBottom: "1rem" }}>
+            <img src={imageSrc} alt="capture" style={{ maxWidth: "100%" }} />
+          </div>
+        )}
+        <pre style={{ background: "#636363", padding: "1rem" }}>
+          {JSON.stringify(data, null, 2)}
+        </pre>
+      </main>
     </div>
   );
 };
