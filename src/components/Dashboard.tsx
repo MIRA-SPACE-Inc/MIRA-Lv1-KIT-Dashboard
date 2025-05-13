@@ -1,4 +1,5 @@
-import { FC, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import type { FC } from "react";
 
 interface DashboardProps {
   baseUrl: string;
@@ -9,17 +10,21 @@ interface DashboardProps {
 const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const [data, setData] = useState<any>(null);
   const [imageSrc, setImageSrc] = useState<string>("");
+  const apiBase = baseUrl.match(/^https?:\/\//)
+    ? baseUrl.replace(/\/$/, "")
+    : `http://${baseUrl}`;
+
   const authHeader = "Basic " + btoa(`${user}:${pass}`);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const res = await fetch(`${baseUrl}/data`, {
+        const url = `${apiBase}/data?t=${Date.now()}`;
+        const res = await fetch(url, {
           headers: { Authorization: authHeader },
+          cache: "no-store",
         });
-        if (res.ok) {
-          setData(await res.json());
-        }
+        if (res.ok) setData(await res.json());
       } catch (e) {
         console.error(e);
       }
@@ -27,23 +32,22 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     fetchData();
     const id = setInterval(fetchData, 1000);
     return () => clearInterval(id);
-  }, [baseUrl, authHeader]);
+  }, [apiBase, authHeader]);
 
   const control = async (path: string) => {
-    await fetch(`${baseUrl}/${path}`, {
+    await fetch(`${apiBase}/${path}`, {
       headers: { Authorization: authHeader },
     });
   };
 
   const capture = async () => {
     try {
-      const res = await fetch(`${baseUrl}/capture`, {
+      const res = await fetch(`${apiBase}/capture`, {
         headers: { Authorization: authHeader },
       });
       if (res.ok) {
         const blob = await res.blob();
-        const url = URL.createObjectURL(blob);
-        setImageSrc(url);
+        setImageSrc(URL.createObjectURL(blob));
       }
     } catch (e) {
       console.error(e);
@@ -62,7 +66,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
 
   const downloadCSV = async () => {
     try {
-      const res = await fetch(`${baseUrl}/export_csv`, {
+      const res = await fetch(`${apiBase}/export_csv`, {
         headers: { Authorization: authHeader },
       });
       if (res.ok) {
