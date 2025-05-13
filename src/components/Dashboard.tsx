@@ -10,23 +10,38 @@ interface DashboardProps {
 const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const [data, setData] = useState<any>(null);
   const [imageSrc, setImageSrc] = useState<string>("");
+  // 프로토콜이 없으면 http:// 자동 추가
   const apiBase = baseUrl.match(/^https?:\/\//)
     ? baseUrl.replace(/\/$/, "")
     : `http://${baseUrl}`;
 
   const authHeader = "Basic " + btoa(`${user}:${pass}`);
 
+  // 공통 proxy fetch 함수
+  const proxyFetch = async (path: string, timestamp = false) => {
+    const url = new URL("/api/proxy", window.location.origin);
+    url.searchParams.set("host", apiBase);
+    url.searchParams.set("path", path);
+    if (timestamp) url.searchParams.set("t", Date.now().toString());
+    return fetch(url.toString(), {
+      method: "GET",
+      headers: { Authorization: authHeader },
+      cache: "no-store",
+    });
+  };
+
+  // 데이터 주기적 가져오기
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const url = `${apiBase}/data?t=${Date.now()}`;
-        const res = await fetch(url, {
-          headers: { Authorization: authHeader },
-          cache: "no-store",
-        });
-        if (res.ok) setData(await res.json());
+        const res = await proxyFetch("data", true);
+        if (res.ok) {
+          setData(await res.json());
+        } else {
+          console.error("proxyFetch data failed:", res.status);
+        }
       } catch (e) {
-        console.error(e);
+        console.error("fetchData error:", e);
       }
     };
     fetchData();
@@ -34,28 +49,24 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     return () => clearInterval(id);
   }, [apiBase, authHeader]);
 
-  const control = async (path: string) => {
-    await fetch(`${apiBase}/${path}`, {
-      headers: { Authorization: authHeader },
-    });
-  };
-
+  // 카메라 캡처
   const capture = async () => {
     try {
-      const res = await fetch(`${apiBase}/capture`, {
-        headers: { Authorization: authHeader },
-      });
+      const res = await proxyFetch("capture");
       if (res.ok) {
         const blob = await res.blob();
         setImageSrc(URL.createObjectURL(blob));
+      } else {
+        console.error("capture failed:", res.status);
       }
     } catch (e) {
-      console.error(e);
+      console.error("capture error:", e);
     }
   };
 
-  const downloadPhoto = async () => {
-    if (!imageSrc) await capture();
+  // 사진 다운로드
+  const downloadPhoto = () => {
+    if (!imageSrc) return capture().then(downloadPhoto);
     const a = document.createElement("a");
     a.href = imageSrc;
     a.download = "capture.jpg";
@@ -64,11 +75,10 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     a.remove();
   };
 
+  // CSV 다운로드
   const downloadCSV = async () => {
     try {
-      const res = await fetch(`${apiBase}/export_csv`, {
-        headers: { Authorization: authHeader },
-      });
+      const res = await proxyFetch("export_csv");
       if (res.ok) {
         const text = await res.text();
         const blob = new Blob([text], { type: "text/csv" });
@@ -80,9 +90,21 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
         a.click();
         a.remove();
         URL.revokeObjectURL(url);
+      } else {
+        console.error("export_csv failed:", res.status);
       }
     } catch (e) {
-      console.error(e);
+      console.error("downloadCSV error:", e);
+    }
+  };
+
+  // 장치 제어
+  const control = async (path: string) => {
+    try {
+      const res = await proxyFetch(path);
+      if (!res.ok) console.error(`${path} failed:`, res.status);
+    } catch (e) {
+      console.error(`${path} error:`, e);
     }
   };
 
