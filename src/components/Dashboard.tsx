@@ -35,7 +35,6 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
 
   // 데이터 주기적 가져오기
   useEffect(() => {
-    let id: number;
     const fetchData = async (): Promise<void> => {
       try {
         const res = await proxyFetch("data", true);
@@ -49,7 +48,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       }
     };
     fetchData();
-    id = window.setInterval(fetchData, 1000);
+    const id = window.setInterval(fetchData, 1000);
     return () => clearInterval(id);
   }, [apiBase, authHeader]);
 
@@ -71,7 +70,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   // 사진 다운로드
   const downloadPhoto = (): void => {
     if (!imageSrc) {
-      capture().then((): void => downloadPhoto());
+      void capture().then(() => downloadPhoto());
       return;
     }
     const a = document.createElement("a");
@@ -119,15 +118,55 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     <div style={{ padding: "1rem" }}>
       <h2>Dashboard</h2>
       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-        <button onClick={(): void => control("flash_on")}>Flash On</button>
-        <button onClick={(): void => control("flash_off")}>Flash Off</button>
-        <button onClick={(): void => control("uno_led_on")}>UNO LED On</button>
-        <button onClick={(): void => control("uno_led_off")}>
+        <button
+          onClick={() => {
+            void control("flash_on");
+          }}
+        >
+          Flash On
+        </button>
+        <button
+          onClick={() => {
+            void control("flash_off");
+          }}
+        >
+          Flash Off
+        </button>
+        <button
+          onClick={() => {
+            void control("uno_led_on");
+          }}
+        >
+          UNO LED On
+        </button>
+        <button
+          onClick={() => {
+            void control("uno_led_off");
+          }}
+        >
           UNO LED Off
         </button>
-        <button onClick={(): void => capture()}>Capture</button>
-        <button onClick={(): void => downloadPhoto()}>Download Photo</button>
-        <button onClick={(): void => downloadCSV()}>Download CSV</button>
+        <button
+          onClick={() => {
+            void capture();
+          }}
+        >
+          Capture
+        </button>
+        <button
+          onClick={() => {
+            downloadPhoto();
+          }}
+        >
+          Download Photo
+        </button>
+        <button
+          onClick={() => {
+            void downloadCSV();
+          }}
+        >
+          Download CSV
+        </button>
       </div>
       {imageSrc && (
         <div style={{ marginTop: "1rem" }}>
