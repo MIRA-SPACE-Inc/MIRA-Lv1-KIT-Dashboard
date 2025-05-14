@@ -1,4 +1,5 @@
-import { useState, useEffect, FC } from "react";
+import { useState, useEffect } from "react";
+import type { FC } from "react";
 import Logo from "../assets/Logo_w.png";
 
 interface LoginProps {
