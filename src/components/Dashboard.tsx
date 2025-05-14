@@ -1,4 +1,5 @@
-import { useEffect, useState, FC } from "react";
+import { useEffect, useState } from "react";
+import type { FC } from "react";
 import Logo from "../assets/Logo_w.png";
 import MiraLogo from "../assets/mira-launchpad.png";
 import MiraPIC from "../assets/mira-pic.png";
