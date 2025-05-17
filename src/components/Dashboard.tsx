@@ -38,6 +38,31 @@ interface HistoryEntry {
   altitude: number;
   humidity: number;
 }
+
+interface RawData {
+  year: string;
+  month: string;
+  day: string;
+  hour: string;
+  minute: string;
+  second: string;
+  ax: string;
+  ay: string;
+  az: string;
+  gx: string;
+  gy: string;
+  gz: string;
+  mx: string;
+  my: string;
+  mz: string;
+  temp: string;
+  pressure: string;
+  altitude: string;
+  humidity: string;
+  battRaw: string;
+  lightRaw: string;
+}
+
 interface RPY {
   time: number;
   roll: number;
@@ -62,7 +87,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const smoothYawRef = useRef(0);
 
   const startTimeRef = useRef(Date.now());
-  const [data, setData] = useState(null);
+  const [data, setData] = useState<RawData | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [rpyHistory, setRpyHistory] = useState<RPY[]>([]);
   const [imageSrc, setImageSrc] = useState("");
