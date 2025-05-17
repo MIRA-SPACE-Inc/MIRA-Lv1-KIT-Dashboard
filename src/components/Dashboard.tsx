@@ -4,8 +4,7 @@ import Logo from "../assets/Logo_w.png";
 import MiraLogo from "../assets/mira-launchpad.png";
 import MiraPIC from "../assets/mira-pic.png";
 import { FaInstagram } from "react-icons/fa";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { Mesh } from "three";
+import { Canvas } from "@react-three/fiber";
 import OrientationCube from "./OrientationCube";
 
 import {
@@ -103,7 +102,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     const now = Date.now();
     const prev = prevBattPctRef.current;
     if (prev != null) {
-      const dt = (now - (prevTimeRef.current || now)) / 1000 / 3600; // 시간(시간 단위)
+      const dt = (now - (prevTimeRef.current || now)) / 1000 / 3600;
       const dp = prev - pct;
       if (dp > 0) {
         const hoursLeft = pct / (dp / dt);
@@ -128,12 +127,6 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     if (pct > 33) return "🌇";
     return "🌙";
   };
-
-  const sliceHist = (key: keyof HistoryEntry) =>
-    history.map((d, i) => ({
-      time: `-${history.length - 1 - i}`,
-      value: d[key],
-    }));
 
   const apiBase = baseUrl.match(/^https?:\/\//)
     ? baseUrl.replace(/\/+$/, "")
@@ -730,12 +723,10 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                 overflow: "hidden",
               }}
             >
-              {/* <Canvas camera={{ position: [2, 2, 2], fov: 45 }}> */}
-
               <Canvas
-                gl={{ antialias: false, powerPreference: "low-power" }}
-                pixelRatio={1}
-                camera={{ position: [3, 3, 3], fov: 45 }}
+                gl={{ antialias: false }}
+                dpr={window.devicePixelRatio}
+                camera={{ position: [2, 2, 2], fov: 45 }}
               >
                 <ambientLight intensity={0.5} />
                 <directionalLight position={[5, 5, 5]} intensity={1} />
