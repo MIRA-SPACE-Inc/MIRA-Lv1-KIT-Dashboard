@@ -113,7 +113,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     if (!data) return;
 
     // 1) ADC로 읽힌 전압 (0~VREF)
-    const rawVolt = (data.battRaw / 1023) * VREF;
+    const rawVolt = (Number(data.battRaw) / 1023) * VREF;
     // 2) 실제 배터리 전압으로 보정
     const _volt = rawVolt * VOLTAGE_DIVIDER_RATIO;
 
@@ -126,7 +126,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     prevBattPctRef.current = pct;
 
     // 4) 조도 퍼센트 (어두울수록 0, 밝을수록 100)
-    const _lightPct = (1 - data.lightRaw / 1023) * 100;
+    const _lightPct = (1 - Number(data.lightRaw) / 1023) * 100;
 
     // 상태 업데이트
     setVolt(_volt);
