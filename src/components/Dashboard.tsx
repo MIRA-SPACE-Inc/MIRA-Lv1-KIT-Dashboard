@@ -62,7 +62,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const smoothYawRef = useRef(0);
 
   const startTimeRef = useRef(Date.now());
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [rpyHistory, setRpyHistory] = useState<RPY[]>([]);
   const [imageSrc, setImageSrc] = useState("");
@@ -74,7 +74,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const [battPct, setBattPct] = useState<number>(0);
   const [volt, setVolt] = useState<number>(0);
   const [lightPct, setLightPct] = useState<number>(0);
-  const [remainingTime, setRemainingTime] = useState<string>("--");
+
   const VREF = 3.3; // ADC 기준 전압
   const BATTERY_FULL = 4.2; // 배터리 만충전 전압
   const BATTERY_EMPTY = 3.0; // 배터리 방전 마지노선 전압
@@ -98,21 +98,9 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     setBattPct(pct);
     setVolt(_volt);
 
-    // 4) 남은 시간 예측 (가장 단순하게 방전 속도 기반)
-    const now = Date.now();
-    const prev = prevBattPctRef.current;
-    if (prev != null) {
-      const dt = (now - (prevTimeRef.current || now)) / 1000 / 3600;
-      const dp = prev - pct;
-      if (dp > 0) {
-        const hoursLeft = pct / (dp / dt);
-        setRemainingTime(`${hoursLeft.toFixed(1)}h`);
-      }
-    }
     prevBattPctRef.current = pct;
-    prevTimeRef.current = now;
 
-    // 3) 조도 퍼센트 (어두울수록 0, 밝을수록 100)
+    // 4) 조도 퍼센트 (어두울수록 0, 밝을수록 100)
     const _lightPct = (1 - data.lightRaw / 1023) * 100;
 
     // 상태 업데이트
@@ -258,13 +246,17 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     try {
       const res = await proxyFetch(ledOn ? "flash_off" : "flash_on");
       if (res.ok) setLedOn(!ledOn);
-    } catch {}
+    } catch (error) {
+      console.error("toggleLed 실패:", error);
+    }
   };
   const toggleUnoLed = async () => {
     try {
       const res = await proxyFetch(unoLedOn ? "uno_led_off" : "uno_led_on");
       if (res.ok) setUnoLedOn(!unoLedOn);
-    } catch {}
+    } catch (error) {
+      console.error("toggleUnoLed 실패:", error);
+    }
   };
   const capture = async () => {
     try {
@@ -273,7 +265,9 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
         const blob = await res.blob();
         setImageSrc(URL.createObjectURL(blob));
       }
-    } catch {}
+    } catch (error) {
+      console.error("capture 실패:", error);
+    }
   };
   const downloadImage = () => {
     if (!imageSrc) return;
@@ -298,7 +292,9 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
         a.click();
         a.remove();
       }
-    } catch {}
+    } catch (error) {
+      console.error("downloadCSV 실패:", error);
+    }
   };
 
   const getYearProgress = () => {
