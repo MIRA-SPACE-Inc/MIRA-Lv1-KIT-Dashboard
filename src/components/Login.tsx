@@ -6,7 +6,6 @@ interface LoginProps {
   onLogin: (creds: { baseUrl: string; user: string; pass: string }) => void;
 }
 
-// 모바일 최적화된 중앙 배치 로그인 폼
 const LoginForm: FC<LoginProps> = ({ onLogin }) => {
   const [baseUrl, setBaseUrl] = useState<string>("");
   const [user, setUser] = useState<string>("");
@@ -26,9 +25,6 @@ const LoginForm: FC<LoginProps> = ({ onLogin }) => {
       }}
     >
       <h2 style={{ margin: "0 0 1rem" }}>MIRA-Launchpad</h2>
-      {/* <p style={{ margin: "0 0 1rem" }}>
-        ESP32의 IP 주소 또는 도메인을 입력하세요.
-      </p> */}
       <input
         placeholder="MIRA-Launchpad의 IP 주소 또는 도메인을 입력하세요."
         value={baseUrl}
@@ -98,7 +94,7 @@ const SplashLogin: FC<LoginProps> = ({ onLogin }) => {
 
   useEffect(() => {
     // 2초 후에 페이드 아웃 시작
-    const fadeTimer = setTimeout(() => setFadeOut(true), 2000);
+    const fadeTimer = setTimeout(() => setFadeOut(true), 1500);
     // 2.5초 후에 스플래시 제거
     const hideTimer = setTimeout(() => setShowSplash(false), 2500);
     return () => {

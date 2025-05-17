@@ -4,6 +4,10 @@ import Logo from "../assets/Logo_w.png";
 import MiraLogo from "../assets/mira-launchpad.png";
 import MiraPIC from "../assets/mira-pic.png";
 import { FaInstagram } from "react-icons/fa";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Mesh } from "three";
+import OrientationCube from "./OrientationCube";
+
 import {
   LineChart,
   Line,
@@ -52,6 +56,12 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const [overlayText, setOverlayText] = useState("위성에 연결중입니다…");
   const [showOverlay, setShowOverlay] = useState(true);
   const [connectError, setConnectError] = useState(false);
+
+  const SMOOTH_ALPHA = 0.2;
+  const smoothRollRef = useRef(0);
+  const smoothPitchRef = useRef(0);
+  const smoothYawRef = useRef(0);
+
   const startTimeRef = useRef(Date.now());
   const [data, setData] = useState<any>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
@@ -141,6 +151,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   useEffect(() => {
     startTimeRef.current = Date.now();
     let stopped = false;
+
     const fetchData = async () => {
       // 3초 경과 시 연결 실패 처리
       if (
@@ -195,10 +206,24 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
           if (heading < 0) heading += 360;
           prevYaw = ALPHA * (prevYaw + +json.gz * dt) + (1 - ALPHA) * heading;
 
+          smoothRollRef.current =
+            SMOOTH_ALPHA * smoothRollRef.current +
+            (1 - SMOOTH_ALPHA) * prevRoll;
+          smoothPitchRef.current =
+            SMOOTH_ALPHA * smoothPitchRef.current +
+            (1 - SMOOTH_ALPHA) * prevPitch;
+          smoothYawRef.current =
+            SMOOTH_ALPHA * smoothYawRef.current + (1 - SMOOTH_ALPHA) * prevYaw;
+
           setRpyHistory((h) => {
             const next = [
               ...h,
-              { time: now, roll: prevRoll, pitch: prevPitch, yaw: prevYaw },
+              {
+                time: now,
+                roll: smoothRollRef.current,
+                pitch: smoothPitchRef.current,
+                yaw: smoothYawRef.current,
+              },
             ];
             return next.length > 50 ? next.slice(-50) : next;
           });
@@ -229,7 +254,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       }
     };
     fetchData();
-    const id = setInterval(fetchData, 500);
+    const id = setInterval(fetchData, 300);
     return () => {
       stopped = true;
       clearInterval(id);
@@ -386,8 +411,8 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       {/* 사이드바 */}
       <aside
         style={{
-          width: 250,
-          background: "#111",
+          width: 200,
+          background: "#000000",
           color: "#fff",
           display: "flex",
           flexDirection: "column",
@@ -603,6 +628,8 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                     <XAxis
                       dataKey="time"
                       tick={{ fontSize: 8, fill: "#989898" }}
+                      interval={3}
+                      tickCount={6}
                     />
                     <YAxis tick={{ fontSize: 8, fill: "#989898" }} />
                     <Tooltip />
@@ -612,11 +639,19 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                     />
                     {cfg.keys.map((k, i) => (
                       <Line
+                        // key={k}
+                        // type="monotone"
+                        // dataKey={k}
+                        // stroke={cfg.colors[i]}
+                        // dot={false}
+                        // name={k.toUpperCase()}
                         key={k}
                         type="monotone"
                         dataKey={k}
                         stroke={cfg.colors[i]}
                         dot={false}
+                        isAnimationActive={false}
+                        animationDuration={0}
                         name={k.toUpperCase()}
                       />
                     ))}
@@ -625,6 +660,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               </div>
             </div>
           ))}
+
           {/* Battery & Light + Mini RPY Chart */}
           <div
             style={{
@@ -639,32 +675,6 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               gap: 16,
             }}
           >
-            {/* 배터리 */}
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 48 }}>🔋</div>
-              <div
-                style={{
-                  fontSize: 18,
-                  color: battPct <= 20 ? "red" : "#fff",
-                }}
-              >
-                {`${battPct.toFixed(0)}%`}
-              </div>
-              <div style={{ fontSize: 12, color: "#999" }}>
-                {volt.toFixed(2)}V
-              </div>
-              {/* <div style={{ fontSize: 12, color: "#999" }}>
-                남은시간: {remainingTime}
-              </div> */}
-            </div>
-
-            {/* 라이트 */}
-            <div style={{ textAlign: "center" }}>
-              <div style={{ fontSize: 48 }}>{getLightEmoji(lightPct)}</div>
-              <div style={{ fontSize: 18 }}>{`${lightPct.toFixed(0)}%`}</div>
-              <div style={{ fontSize: 12, color: "#999" }}>CDS</div>
-            </div>
-
             {/* Mini RPY Chart */}
             <div style={{ flex: "1 1 200px", height: 80 }}>
               <ResponsiveContainer width="100%" height="100%">
@@ -711,6 +721,33 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                 </LineChart>
               </ResponsiveContainer>
             </div>
+            <div
+              style={{
+                width: 150,
+                height: 150,
+                margin: "0 auto 16px",
+                borderRadius: 8,
+                overflow: "hidden",
+              }}
+            >
+              {/* <Canvas camera={{ position: [2, 2, 2], fov: 45 }}> */}
+
+              <Canvas
+                gl={{ antialias: false, powerPreference: "low-power" }}
+                pixelRatio={1}
+                camera={{ position: [3, 3, 3], fov: 45 }}
+              >
+                <ambientLight intensity={0.5} />
+                <directionalLight position={[5, 5, 5]} intensity={1} />
+                <OrientationCube
+                  roll={smoothRollRef.current}
+                  pitch={smoothPitchRef.current}
+                  yaw={smoothYawRef.current}
+                  espLed={ledOn}
+                  unoLed={unoLedOn}
+                />
+              </Canvas>
+            </div>
           </div>
         </div>
 
@@ -720,42 +757,94 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
             marginTop: 15,
             background: "#1a1a1a",
             borderRadius: 8,
-            padding: 10,
+            padding: 16,
             color: "#fff",
           }}
         >
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
+              gridTemplateColumns: "2fr 1fr 1fr 1fr",
               gap: 16,
-              width: "80%",
+              width: "90%",
               margin: "0 auto",
+              alignItems: "start",
             }}
           >
+            {/* MPU9250 */}
             <div>
-              <h3 style={{ textAlign: "left", marginTop: 0, marginBottom: 5 }}>
-                MPU 9250
-              </h3>
-              <pre style={{ margin: 0 }}>
-                {`ax: ${data?.ax}\nay: ${data?.ay}\naz: ${data?.az}\ngx: ${data?.gx}\ngy: ${data?.gy}\ngz: ${data?.gz}`}
+              <h3 style={{ margin: "0 0 8px", fontSize: 14 }}>MPU 9250</h3>
+              <pre style={{ margin: 0, fontSize: 12, lineHeight: 1.4 }}>
+                {`AX: ${data ? (+data.ax).toFixed(3) : "---"}  AY: ${
+                  data ? (+data.ay).toFixed(3) : "---"
+                }  AZ: ${data ? (+data.az).toFixed(3) : "---"}`}
+              </pre>
+              <pre style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.4 }}>
+                {`GX: ${data ? (+data.gx).toFixed(3) : "---"}  GY: ${
+                  data ? (+data.gy).toFixed(3) : "---"
+                }  GZ: ${data ? (+data.gz).toFixed(3) : "---"}`}
+              </pre>
+              <pre style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.4 }}>
+                {`MX: ${data ? (+data.mx).toFixed(3) : "---"}  MY: ${
+                  data ? (+data.my).toFixed(3) : "---"
+                }  MZ: ${data ? (+data.mz).toFixed(3) : "---"}`}
               </pre>
             </div>
+
+            {/* BME280 */}
             <div>
-              <h3 style={{ textAlign: "left", marginTop: 0, marginBottom: 5 }}>
-                BME 280
-              </h3>
-              <pre style={{ margin: 0 }}>
-                {`위성온도: ${data?.temp} °C\n대기압력: ${data?.pressure} hPa\n해발고도: ${data?.altitude} m\n평균습도: ${data?.humidity} %`}
-              </pre>
+              <h3 style={{ margin: "0 0 8px", fontSize: 14 }}>BME 280</h3>
+              <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4 }}>
+                위성온도: {data ? (+data.temp).toFixed(1) : "--"} °C
+              </p>
+              <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.4 }}>
+                대기압력: {data ? (+data.pressure).toFixed(1) : "--"} hPa
+              </p>
+              <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.4 }}>
+                해발고도: {data ? (+data.altitude).toFixed(1) : "--"} m
+              </p>
+              <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.4 }}>
+                평균습도: {data ? (+data.humidity).toFixed(1) : "--"} %
+              </p>
             </div>
+
+            {/* Battery & Light */}
             <div>
-              <h3 style={{ textAlign: "left", marginTop: 0, marginBottom: 5 }}>
+              <h3 style={{ margin: "0 0 8px", fontSize: 14 }}>
                 Battery & Light
               </h3>
-              <pre style={{ margin: 0 }}>
-                {`battRaw: ${data?.battRaw}\nlightRaw: ${data?.lightRaw}`}
-              </pre>
+              <p style={{ margin: 0, fontSize: 12, lineHeight: 1.4 }}>
+                battRaw: {data?.battRaw ?? "--"}
+              </p>
+              <p style={{ margin: "4px 0 0", fontSize: 12, lineHeight: 1.4 }}>
+                lightRaw: {data?.lightRaw ?? "--"}
+              </p>
+            </div>
+
+            {/* Icons */}
+            <div style={{ display: "flex", justifyContent: "space-around" }}>
+              {/* Battery */}
+              <div style={{ textAlign: "center" }}>
+                <div style={{ fontSize: 24 }}>🔋</div>
+                <div
+                  style={{
+                    fontSize: 16,
+                    color: battPct <= 20 ? "red" : "#fff",
+                  }}
+                >
+                  {`${battPct.toFixed(0)}%`}
+                </div>
+                <div style={{ fontSize: 10, color: "#999" }}>
+                  {volt.toFixed(2)} V
+                </div>
+              </div>
+
+              {/* Light */}
+              <div style={{ textAlign: "center" }}>
+                <div style={{ fontSize: 24 }}>{getLightEmoji(lightPct)}</div>
+                <div style={{ fontSize: 16 }}>{`${lightPct.toFixed(0)}%`}</div>
+                <div style={{ fontSize: 10, color: "#999" }}>CDS</div>
+              </div>
             </div>
           </div>
         </div>
