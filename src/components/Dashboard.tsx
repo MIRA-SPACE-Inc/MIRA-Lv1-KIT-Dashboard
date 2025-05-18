@@ -6,6 +6,7 @@ import MiraPIC from "../assets/mira-pic.png";
 import { FaInstagram } from "react-icons/fa";
 import { Canvas } from "@react-three/fiber";
 import OrientationCube from "./OrientationCube";
+import styled, { css } from "styled-components";
 
 import {
   LineChart,
@@ -75,9 +76,33 @@ let prevRoll = 0;
 let prevPitch = 0;
 let prevYaw = 0;
 
+const Button = styled.button`
+  width: 100%;
+  padding: 0.75rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  outline: none;
+
+  ${({ disabled }) =>
+    disabled
+      ? css`
+          opacity: 0.5;
+          cursor: not-allowed;
+        `
+      : css`
+          &:hover {
+            border-color: #f4fb8d;
+          }
+        `}
+`;
+
 const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const [connected, setConnected] = useState(false);
-  const [overlayText, setOverlayText] = useState("위성에 연결중입니다…");
+  const [overlayText, setOverlayText] = useState("Satellite Connecting…");
   const [showOverlay, setShowOverlay] = useState(true);
   const [connectError, setConnectError] = useState(false);
 
@@ -166,9 +191,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
         Date.now() - startTimeRef.current > 3000
       ) {
         setConnectError(true);
-        setOverlayText(
-          "위성 연결에 실패하였습니다.\n새로고침 하여 다시 시도해주세요."
-        );
+        setOverlayText("No Sign \nNo Signal");
         return;
       }
 
@@ -178,7 +201,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
           const json = await res.json();
           if (!connected) {
             setConnected(true);
-            setOverlayText(`${user}에 연결되었습니다.`);
+            setOverlayText(`${user} is Connected!`);
             setTimeout(() => setShowOverlay(false), 2000);
           }
 
@@ -400,13 +423,14 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               padding: "0.5rem 1rem",
               fontSize: 18,
               borderRadius: 4,
-              border: "none",
-              background: "#4caf50",
+              // border: "none",
+              background: "#0000000",
+              border: "1px #f4fb8d solid",
               color: "#fff",
               cursor: "pointer",
             }}
           >
-            새로고침
+            REFRESH
           </button>
         )}
       </div>
@@ -455,17 +479,17 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               width: "100%",
             }}
           >
-            <button onClick={toggleLed}>
+            <Button onClick={toggleLed}>
               {ledOn ? "Turn ESP32 LED Off" : "Turn ESP32 LED On"}
-            </button>
-            <button onClick={toggleUnoLed}>
+            </Button>
+            <Button onClick={toggleUnoLed}>
               {unoLedOn ? "Turn UNO LED Off" : "Turn UNO LED On"}
-            </button>
-            <button onClick={capture}>ESP32 CAM Capture</button>
-            <button onClick={downloadImage} disabled={!imageSrc}>
+            </Button>
+            <Button onClick={capture}>ESP32 CAM Capture</Button>
+            <Button onClick={downloadImage} disabled={!imageSrc}>
               Download Image
-            </button>
-            <button onClick={downloadCSV}>Download CSV</button>
+            </Button>
+            <Button onClick={downloadCSV}>Download CSV</Button>
           </div>
         </div>
         <img src={MiraLogo} alt="mira" style={{ width: "80%" }} />
@@ -653,12 +677,6 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                     />
                     {cfg.keys.map((k, i) => (
                       <Line
-                        // key={k}
-                        // type="monotone"
-                        // dataKey={k}
-                        // stroke={cfg.colors[i]}
-                        // dot={false}
-                        // name={k.toUpperCase()}
                         key={k}
                         type="monotone"
                         dataKey={k}
