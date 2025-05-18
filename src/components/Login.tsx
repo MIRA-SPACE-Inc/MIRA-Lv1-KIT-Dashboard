@@ -56,14 +56,14 @@ const Title = styled.h2`
 
 // ── 입력 필드 ──
 const Input = styled.input`
-  width: 100%;
+  width: 80%;
   padding: 0.75rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0.8rem;
   border-radius: 4px;
   border: 1px solid #555;
   background: transparent;
   color: #fff;
-  font-size: 1rem;
+  font-size: 0.8rem;
   outline: none;
   transition: border-color 0.2s ease, background 0.2s ease;
 
@@ -75,11 +75,11 @@ const Input = styled.input`
 
 // ── 버튼 ──
 const Button = styled.button<{ disabled?: boolean }>`
-  width: 100%;
+  width: 70%;
   padding: 0.75rem;
   margin-top: 0.5rem;
   border-radius: 4px;
-  font-size: 1rem;
+  font-size: 0.7rem;
   font-weight: bold;
   border: 1px solid #fff;
   color: #fff;
