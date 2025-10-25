@@ -98,13 +98,12 @@ Create a local env file:
 
 ```bash
 cp .env.example .env.local
-.env.local example:
 ```
+[.env.local] example:
 
 ```dotenv
 VITE_API_BASE=http://192.168.4.1:8080
 VITE_WS_URL=ws://192.168.4.1:8081/ws
-```
 
 # (Optional) MQTT
 VITE_MQTT_URL=wss://broker.example.com:8083/mqtt
@@ -116,17 +115,18 @@ VITE_CAMERA_SNAPSHOT_URL=http://192.168.4.1:8080/cam.jpg
 # UI/Refresh
 VITE_TELEMETRY_REFRESH_MS=1000
 VITE_DEBUG=true
-Never commit secrets. Ensure [.env*] are listed in [.gitignore.]
+```
+> Never commit secrets. Ensure [.env*] are listed in [.gitignore.]
 
 ## 🧪 Linting (ESLint 9)
 This repo ships with ESLint 9 and TypeScript support out of the box.
 
-Run lint:
-
+• Run lint:
 ```bash
 yarn lint
 ```
-Suggested [eslint.config.js] (matches installed plugins):
+
+• Suggested [eslint.config.js] (matches installed plugins):
 
 ```js
 // eslint.config.js
