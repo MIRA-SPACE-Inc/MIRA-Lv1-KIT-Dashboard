@@ -2,7 +2,7 @@
 
 # MIRA-L1-KIT-Dashboard
 
-![License: MS-NC](https://img.shields.io/badge/License-MS--NC-lightgrey?style=for-the-badge)
+[![License](https://img.shields.io/badge/License-MS--NC--1.0-121212)]()
 
 ![React](https://img.shields.io/badge/React-19.1-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue)
