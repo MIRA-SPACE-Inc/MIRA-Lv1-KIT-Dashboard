@@ -1,8 +1,9 @@
-[English](README.md) | [한국어](README.ko.md)
+<div align="center">
 
 # MIRA-L1-KIT-Dashboard
 
 ![License: MS-NC](https://img.shields.io/badge/License-MS--NC-lightgrey?style=for-the-badge)
+
 ![React](https://img.shields.io/badge/React-19.1-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue)
 ![Vite](https://img.shields.io/badge/Vite-6.x-blue)
@@ -11,6 +12,9 @@
 > **Mira Space CubeSat Kit Lv.1 (MIRA-Launchpad)** dashboard built with **React 19 + TypeScript 5.8 + Vite 6**.  
 > Visualizes sensor telemetry, device/health, and 3D attitude in real time.
 
+**English** · [한국어](README.ko.md)
+
+</div>
 ---
 
 ## ✨ Features
