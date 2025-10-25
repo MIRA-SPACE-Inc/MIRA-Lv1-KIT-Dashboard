@@ -44,7 +44,9 @@ yarn dev                     # http://localhost:5173
 
 yarn build && yarn preview   # 빌드 & 미리보기
 ```
-⚙️ 환경 변수 (.env)
+
+
+## ⚙️ 환경 변수 (.env)
 ```
 VITE_API_BASE=http://192.168.4.1:8080
 VITE_WS_URL=ws://192.168.4.1:8081/ws
@@ -60,10 +62,11 @@ VITE_CAMERA_SNAPSHOT_URL=http://192.168.4.1:8080/cam.jpg
 VITE_TELEMETRY_REFRESH_MS=1000
 VITE_DEBUG=true
 ```
-
 비밀값/토큰은 절대 커밋 금지. .env*는 반드시 .gitignore에 포함하세요.
 
-📦 디렉터리 구조 (예시)
+
+## 📦 디렉터리 구조 (예시)
+
 ```
 src/
   assets/
@@ -78,7 +81,10 @@ src/
   App.tsx
   main.tsx
 ```
-📡 텔레메트리 계약 (샘플)
+
+
+## 📡 텔레메트리 계약 (샘플)
+
 ```
 {
   "deviceId": "mira-l1-001",
@@ -90,7 +96,9 @@ src/
   "health": { "uptime_s": 123456, "heap_free": 140000 }
 }
 ```
-🖼️ 스크린샷
+
+
+## 🖼️ 스크린샷
 
 이미지는 docs/screenshots/ 폴더에 넣고 아래처럼 README에 참조하세요.
 
@@ -98,15 +106,19 @@ src/
 ![Orientation](docs/screenshots/orientation.png)
 ![Charts](docs/screenshots/charts.png)
 
-🧪 테스트 & 🧹 린트
+
+## 🧪 테스트 & 🧹 린트
+```
 yarn test
 yarn lint
 yarn format
-
+```
 
 타입 인지 ESLint(권장) 설정 예시는 영문 README 또는 .eslint.config.js 샘플을 참고하세요.
 
-🧭 로드맵 (발췌)
+
+
+## 🧭 로드맵 (발췌)
 
  MQTT 수집 & 오프라인 캐시
 
@@ -116,7 +128,8 @@ yarn format
 
  디바이스 커맨드 팔레트(안전 제어)
 
-❓ 자주 묻는 질문
+
+## ❓ 자주 묻는 질문
 
 Q. 상업적 목적으로 써도 되나요?
 A. 아니요. 본 프로젝트는 MS-NC 라이선스로 배포되며 비영리/교육 목적에 한합니다. 상업 라이선스는 별도 문의가 필요합니다.
@@ -124,7 +137,9 @@ A. 아니요. 본 프로젝트는 MS-NC 라이선스로 배포되며 비영리/�
 Q. 전송 방식을 바꿔도 되나요?
 A. 가능합니다. src/lib/에 새 클라이언트를 구현하고 useTelemetry에 연결하세요.
 
-🧯 문제 해결
+
+
+## 🧯 문제 해결
 
 차트에 값이 없음: VITE_WS_URL/VITE_API_BASE/CORS/장치 연결 상태 점검
 
@@ -132,7 +147,8 @@ A. 가능합니다. src/lib/에 새 클라이언트를 구현하고 useTelemetry
 
 기압이 이상함: 1기압 정규화 옵션 활성화/검증
 
-🤝 기여
+
+## 🤝 기여
 
 PR 제출 전 다음 문서를 읽어주세요.
 
@@ -140,18 +156,21 @@ Code of Conduct
 
 Contributing Guide
 
-🔐 보안
+
+## 🔐 보안
 
 취약점을 발견했다면 공개 이슈로 등록하지 마세요.
 Security Policy
 의 절차에 따라 책임 있는 공개를 진행해 주세요.
 
-🔒 라이선스
+
+## 🔒 라이선스
 
 본 프로젝트는 Mira Space Non-Commercial License (MS-NC License) 하에 배포됩니다.
 교육/비영리 목적에 한해 사용/수정/배포가 가능하며, 상업적 사용은 금지됩니다.
 자세한 내용은 LICENSE
 를 참고하세요.
+
 
 상업 라이선스 문의: support@miraspace.ai
 
