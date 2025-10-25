@@ -1,7 +1,7 @@
 # MIRA SPACE NON-COMMERCIAL LICENSE (MS-NC License)
 
 >**⚠️ Version 1.0 — October 2025**  
->**Copyright (c) 2025 Mira Space Inc.*All Rights Reserved.**
+>**Copyright 2025 Mira Space Inc. *All Rights Reserved.**
 
 **Languages:** [English](#english) | [한국어](#한국어)  
 **Interpretation Note:** In case of any discrepancy between the two languages, the **English version controls**.
@@ -45,7 +45,7 @@ For commercial licensing inquiries, please contact:
 
 1. 상기 저작권 고지 및 본 허가 고지는 소프트웨어의 모든 사본 또는 실질적인 부분에 반드시 포함되어야 합니다.
 
-2. 소프트웨어 또는 그 파생물의 **영리 목적의 상업적 사용, 재판매, 서브라이선스 부여, 또는 유상 배포**는 Mira Space Inc.의 사전 **서면 동의 없이** 엄격히 금지됩니다.
+2. 소프트웨어 또는 그 파생물의 **영리 목적의 상업적 사용, 재판매, 서브라이선스 부여, 또는 유상 배포**는 (주)미라스페이스 의 사전 **서면 동의 없이** 엄격히 금지됩니다.
 
 3. 수정 또는 재배포 시에는 **변경 사항을 명확히 표시**하고 본 라이선스 고지를 유지해야 합니다.
 
