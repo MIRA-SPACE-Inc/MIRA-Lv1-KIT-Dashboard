@@ -1,9 +1,7 @@
-<!-- LICENSE.bilingual.md -->
 # MIRA SPACE NON-COMMERCIAL LICENSE (MS-NC License)
 
-**Version 1.0 — October 2025**  
-**Copyright (c) 2025 Mira Space Inc.**  
-**All Rights Reserved.**
+>**⚠️ Version 1.0 — October 2025**  
+>**Copyright (c) 2025 Mira Space Inc.*All Rights Reserved.**
 
 **Languages:** [English](#english) | [한국어](#한국어)  
 **Interpretation Note:** In case of any discrepancy between the two languages, the **English version controls**.
@@ -60,4 +58,4 @@ For commercial licensing inquiries, please contact:
 ---
 
 <sub>Note: This bilingual file is provided for convenience. If you maintain separate files, consider also adding links in your README:  
-[English License](LICENSE.md) | [한국어 라이선스](LICENSE.ko.md)</sub>
+[English README](README.md) | [한국어 README](README.ko.md)</sub>
