@@ -3,64 +3,108 @@
 # MIRA-L1-KIT-Dashboard
 
 ![License: MS-NC](https://img.shields.io/badge/License-MS--NC-lightgrey?style=for-the-badge)
-![React](https://img.shields.io/badge/React-18-blue)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue)
-![Vite](https://img.shields.io/badge/Vite-5.x-blue)
+![React](https://img.shields.io/badge/React-19.1-blue)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue)
+![Vite](https://img.shields.io/badge/Vite-6.x-blue)
 ![Node](https://img.shields.io/badge/Node-%E2%89%A518.x-brightgreen)
-![Yarn](https://img.shields.io/badge/Yarn-1.22.15-informational)
 
-> **Mira Space CubeSat Kit Lv.1 (MIRA-Launchpad)** learning & practice dashboard built with React + TypeScript + Vite.  
-> Visualizes sensor telemetry, device status, and 3D attitude (orientation) in real time.
+> **Mira Space CubeSat Kit Lv.1 (MIRA-Launchpad)** dashboard built with **React 19 + TypeScript 5.8 + Vite 6**.  
+> Visualizes sensor telemetry, device/health, and 3D attitude in real time.
 
 ---
 
-## 🇺🇸 English
-
-### ✨ Features
+## ✨ Features
 
 - **Live Telemetry**: Wi-Fi/LAN, power (V/I), environment (temp/hum/pressure), system health  
 - **3D Attitude**: Orientation cube via `@react-three/fiber` + `three`  
 - **Charts**: History plots with `recharts`  
-- **Device Controls**: Reboot/Snapshot hooks (optional)  
+- **Styling/UI**: `styled-components`, `react-icons`  
 - **Extensible**: Modular widgets, custom hooks, clean architecture
 
-> Atmospheric pressure can be **normalized to 1 atm** (1013.25 hPa) in UI:  
-> `press_atm = press_hpa / 1013.25` → e.g. `1.01 atm`.
+> Pressure can be **normalized to 1 atm** (1013.25 hPa) in UI:  
+> `press_atm = press_hpa / 1013.25` → e.g., `1.01 atm`.
 
-### 🧱 Tech Stack
+---
 
-- **Frontend**: React 18, TypeScript, Vite  
-- **3D/Charts/UI**: @react-three/fiber, three, recharts, styled-components, react-icons  
-- **State/Utils**: React Hooks, optional SWR, axios/fetch  
-- **Quality**: ESLint (type-aware), Prettier, Vitest/Jest (optional)
+## 🚀 Quick Start (Do this first)
 
-> Toolchain reference: Yarn **1.22.15**, npm **8.19.1**, Node **≥18** recommended.
+> **You must install dependencies and then run the dev server.**  
+> **Use exactly one** of the package managers below.
 
-### 🚀 Quick Start
+**Yarn (recommended)**
+```bash
+yarn install
+# If your environment complains about the "all" package, ensure it exists:
+# yarn add all
+yarn dev
+```
+npm
 
 ```bash
-# 1) Install
-yarn install
-# or
-npm i -g pnpm && pnpm install
+npm install
+npm run dev
+pnpm
+```
 
-# 2) Env
-cp .env.example .env.local
-# Edit .env.local to match your device/backend
+```bash
+pnpm install
+pnpm dev
+```
+• Dev server: http://localhost:5173
+• Production build + preview:
 
-# 3) Dev server
-yarn dev
-# http://localhost:5173
-
-# 4) Build & Preview
+```bash
 yarn build
 yarn preview
 ```
+## ⚙️ Scripts
+Script	        What it does
+[yarn dev]    	Start Vite dev server
+[yarn build]  	Type-check + Vite build ([tsc -b && vite build])
+[yarn preview]	Preview built bundle
+[yarn lint]	    Run ESLint 9
 
-### ⚙️ Configuration (.env)
+## 🧱 Tech Stack & Dependencies
+Runtime/Build: Node ≥18, Vite 6
+
+Core: React 19.1, ReactDOM 19.1, TypeScript 5.8
+
+3D: [three@^0.176.0], [@react-three/fiber@^9.1.2], [@react-three/drei@^10.0.7]
+
+Charts/UI: [recharts@^2.15.3], [styled-components@^6.1.18], [react-icons@^5.5.0]
+
+Linting: ESLint 9, [@eslint/js], [typescript-eslint@^8.30.1], [eslint-plugin-react-hooks], [eslint-plugin-react-refresh], [globals]
+
+Note: The dependency [all] is declared in [package.json]. A standard [yarn install] / [npm install] installs it automatically; if not, run [yarn add all] (or [npm i all]) and retry.
+
+## 📦 Project Structure (example)
+```csharp
+src/
+  assets/               # logos/images
+  components/
+    OrientationCube/    # 3D attitude widget
+    TelemetryCards/     # status/health cards
+    Charts/             # line charts etc.
+  hooks/                # useTelemetry, useSocket, ...
+  lib/                  # api client, ws/mqtt clients (optional)
+  pages/
+  styles/
+  App.tsx
+  main.tsx
 ```
+  
+## 🔧 Configuration (.env)
+Create a local env file:
+
+```bash
+cp .env.example .env.local
+.env.local example:
+```
+
+```dotenv
 VITE_API_BASE=http://192.168.4.1:8080
 VITE_WS_URL=ws://192.168.4.1:8081/ws
+```
 
 # (Optional) MQTT
 VITE_MQTT_URL=wss://broker.example.com:8083/mqtt
@@ -72,32 +116,56 @@ VITE_CAMERA_SNAPSHOT_URL=http://192.168.4.1:8080/cam.jpg
 # UI/Refresh
 VITE_TELEMETRY_REFRESH_MS=1000
 VITE_DEBUG=true
+Never commit secrets. Ensure [.env*] are listed in [.gitignore.]
+
+## 🧪 Linting (ESLint 9)
+This repo ships with ESLint 9 and TypeScript support out of the box.
+
+Run lint:
+
+```bash
+yarn lint
+```
+Suggested [eslint.config.js] (matches installed plugins):
+
+```js
+// eslint.config.js
+import js from '@eslint/js'
+import tseslint from 'typescript-eslint'
+import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefresh from 'eslint-plugin-react-refresh'
+import globals from 'globals'
+
+export default tseslint.config(
+  js.configs.recommended,
+  ...tseslint.configs.recommended, // TS rules (typescript-eslint v8)
+  {
+    languageOptions: {
+      globals: {
+        ...globals.browser,
+        ...globals.node,
+      },
+      parserOptions: {
+        projectService: true, // TS 5 project service
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    plugins: {
+      'react-hooks': reactHooks,
+      'react-refresh': reactRefresh,
+    },
+    rules: {
+      ...reactHooks.configs.recommended.rules,
+      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
+    },
+  }
+)
 ```
 
-Do not commit secrets. Ensure .env* are in .gitignore.
-
-
-
-### 📦 Project Structure (example)
-```
-src/
-  assets/               # logos/images
-  components/
-    OrientationCube/    # 3D attitude widget
-    TelemetryCards/     # device/health cards
-    Charts/             # line charts etc.
-  hooks/                # useTelemetry, useSocket, ...
-  lib/                  # api client, ws/mqtt clients
-  pages/
-  styles/
-  App.tsx
-  main.tsx
-```
-
-
-### 📡 Telemetry Contract (sample)
+## 📡 Telemetry Contract (sample)
 ```json
 {
+  "schema": "1.0.0",
   "deviceId": "mira-l1-001",
   "ts": 1730000000000,
   "wifi": { "rssi": -62, "ip": "192.168.4.1" },
@@ -108,115 +176,28 @@ src/
 }
 ```
 
-
-### 🖼️ Screenshots
-
-Place images in docs/screenshots/ and reference here:
-
-Dashboard Overview — docs/screenshots/overview.png
-
-3D Orientation — docs/screenshots/orientation.png
-
-Telemetry Charts — docs/screenshots/charts.png
-
-![Overview](docs/screenshots/overview.png)
-![Orientation](docs/screenshots/orientation.png)
-![Charts](docs/screenshots/charts.png)
-
-### 🧪 Tests & 🧹 Lint
-```
-yarn test      # unit/component tests
-yarn lint      # ESLint
-yarn format    # Prettier (if configured)
-```
-
-Type-Aware ESLint (recommended):
-
-```
-// eslint.config.js
-import tseslint from 'typescript-eslint'
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default tseslint.config({
-  extends: [
-    ...tseslint.configs.recommendedTypeChecked,
-    ...tseslint.configs.stylisticTypeChecked,
-  ],
-  plugins: { 'react-x': reactX, 'react-dom': reactDom },
-  languageOptions: {
-    parserOptions: {
-      project: ['./tsconfig.node.json', './tsconfig.app.json'],
-      tsconfigRootDir: import.meta.dirname,
-    },
-  },
-  rules: {
-    ...reactX.configs['recommended-typescript'].rules,
-    ...reactDom.configs.recommended.rules,
-  },
-})
-```
+## 🧭 Compatibility Matrix
+Area	      Minimum	      Recommended
+Node.js      	18.x	        20.x
+npm          	8.x	          10.x
+Yarn	        1.22.x	    1.22.15
+Vite        	6.x	       6.x latest
+Browsers	Last 2 versions of 
+          Chrome/Edge/Firefox/Safari	
 
 
-### 🧭 Roadmap (excerpt)
+## 🧯 Troubleshooting
+Module “all” not found / resolution error → run [yarn add all] (or [npm i all]) then [yarn dev].
 
- MQTT ingest & offline cache
+Port in use → change Vite port: [vite --port 5174] or set [VITE_PORT] and pass via CLI.
 
- Export CSV/PNG from charts
+No data → check [VITE_WS_URL] / [VITE_API_BASE], CORS, and device reachability.
 
- Configurable widget layout & theming
-
- Device command palette (safe actions)
-
+3D widget static → verify attitude source mapping (roll/pitch/yaw or quaternion).
 
 
-### ❓ FAQ
-
-Q. Can I use this for commercial products?
-A. No. This repository is licensed under MS-NC License (non-commercial only). Contact us for commercial licensing.
-
-Q. Can I replace the transport?
-A. Yes. Implement a new client in src/lib/ and wire into useTelemetry.
-
-
-
-### 🧯 Troubleshooting
-
-No data on charts: Check VITE_WS_URL / VITE_API_BASE, CORS, and device connectivity.
-
-3D widget not moving: Confirm attitude source emits roll/pitch/yaw or quaternion and mapping matches.
-
-Pressure looks “off”: Enable/verify normalization to 1 atm (1013.25 hPa).
-
-
-
-### 🤝 Contributing
-
-We welcome contributions! Before opening a PR, please read:
-
-Code of Conduct
-
-Contributing Guide
-
-
-
-### 🔐 Security
-
-If you discover a vulnerability, please do not open a public issue.
-Follow our Security Policy
- for responsible disclosure.
-
-
-
-### 🔒 License
-
-This project is released under Mira Space Non-Commercial License (MS-NC License).
+## 🔐 License
+This project is released under Mira Space Non-Commercial License (MS-NC).
 Educational and non-commercial use only. Commercial use is prohibited without prior written consent.
-See LICENSE
- for full terms.
-
-
-
-Commercial licensing: support@miraspace.ai
-
-© 2025 Mira Space Inc. All Rights Reserved.
+See [LICENSE.md](LICENSE.md). Commercial licensing: **support@miraspace.ai**
+**© 2025 Mira Space Inc. *All Rights Reserved.**
