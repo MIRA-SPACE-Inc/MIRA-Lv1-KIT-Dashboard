@@ -1,5 +1,5 @@
 <!-- CODE_OF_CONDUCT.md -->
-# Mira Space Community Code of Conduct | 미라스페이스 커뮤니티 행동강령
+# Mira Space Community Code of Conduct
 
 **Languages:** [English](#english) | [한국어](#한국어)  
 **Interpretation Note:** If there is any discrepancy between the two languages, the **English version controls**.
