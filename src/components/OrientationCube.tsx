@@ -79,14 +79,12 @@ const OrientationCube: React.FC<OrientationCubeProps> = ({
         <Edges scale={1.01} transparent color="white" />
       </mesh>
 
-      {/* 태양전지 패널 */}
       <mesh position={[0, 0.5, 0]}>
         <boxGeometry args={[0.8, 0.1, 0.8]} />
         <meshStandardMaterial color="#003366" />
         <Edges scale={1.01} transparent color="white" />
       </mesh>
 
-      {/* ESP32 LED 인디케이터 */}
       <mesh position={[-0.5, 0, 0]}>
         <sphereGeometry args={[0.3, 16, 16]} />
         <meshStandardMaterial
