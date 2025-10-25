@@ -7,7 +7,7 @@
 ![React](https://img.shields.io/badge/React-19.1-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue)
 ![Vite](https://img.shields.io/badge/Vite-6.x-blue)
-![Node](https://img.shields.io/badge/Node-%E2%89%A518.x-brightgreen)
+![Node](https://img.shields.io/badge/Node-%E2%89%A522.21.x-brightgreen)
 
 > **Mira Space CubeSat Kit Lv.1 (MIRA-Launchpad)** dashboard built with **React 19 + TypeScript 5.8 + Vite 6**.  
 > Visualizes sensor telemetry, device/health, and 3D attitude in real time.
