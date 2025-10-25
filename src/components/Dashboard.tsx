@@ -70,7 +70,9 @@ function ctEq(a: string, b: string) {
 /* ----------------------- */
 
 type TabKey = "overview" | "telemetry" | "logs";
-
+type SeriesSpec =
+  | [key: string, color: string]
+  | [key: string, color: string, label: string];
 interface DashboardProps {
   baseUrl: string;
   user: string;
@@ -1676,10 +1678,10 @@ const TelemetryBlock: FC<{ title: string; lines: string[] }> = ({
   </div>
 );
 
-const ChartBox: FC<{ data: any[]; series: [string, string][] }> = ({
-  data,
-  series,
-}) => (
+const ChartBox: FC<{
+  data: any[];
+  series: SeriesSpec[];
+}> = ({ data, series }) => (
   <div style={{ height: 210 }}>
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={data}>
@@ -1699,17 +1701,22 @@ const ChartBox: FC<{ data: any[]; series: [string, string][] }> = ({
           }}
         />
         <Legend wrapperStyle={{ fontSize: 10.5, color: "#c5d0db" }} />
-        {series.map(([k, color]) => (
-          <Line
-            key={k}
-            type="monotone"
-            dataKey={k}
-            stroke={color}
-            dot={false}
-            isAnimationActive={false}
-            strokeWidth={1.6}
-          />
-        ))}
+
+        {series.map((s, i) => {
+          const [k, color, label] = s;
+          return (
+            <Line
+              key={`${k}-${i}`}
+              type="monotone"
+              dataKey={k}
+              name={label ?? k}
+              stroke={color}
+              dot={false}
+              isAnimationActive={false}
+              strokeWidth={1.6}
+            />
+          );
+        })}
       </LineChart>
     </ResponsiveContainer>
   </div>
