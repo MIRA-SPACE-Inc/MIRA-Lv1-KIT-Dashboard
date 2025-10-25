@@ -43,8 +43,9 @@ cp .env.example .env.local   # 환경값 설정
 yarn dev                     # http://localhost:5173
 
 yarn build && yarn preview   # 빌드 & 미리보기
-
+```
 ⚙️ 환경 변수 (.env)
+```
 VITE_API_BASE=http://192.168.4.1:8080
 VITE_WS_URL=ws://192.168.4.1:8081/ws
 
@@ -58,11 +59,12 @@ VITE_CAMERA_SNAPSHOT_URL=http://192.168.4.1:8080/cam.jpg
 # UI/리프레시
 VITE_TELEMETRY_REFRESH_MS=1000
 VITE_DEBUG=true
-
+```
 
 비밀값/토큰은 절대 커밋 금지. .env*는 반드시 .gitignore에 포함하세요.
 
 📦 디렉터리 구조 (예시)
+```
 src/
   assets/
   components/
@@ -75,8 +77,9 @@ src/
   styles/
   App.tsx
   main.tsx
-
+```
 📡 텔레메트리 계약 (샘플)
+```
 {
   "deviceId": "mira-l1-001",
   "ts": 1730000000000,
@@ -86,7 +89,7 @@ src/
   "att": { "roll": 2.1, "pitch": -1.3, "yaw": 180.4 },
   "health": { "uptime_s": 123456, "heap_free": 140000 }
 }
-
+```
 🖼️ 스크린샷
 
 이미지는 docs/screenshots/ 폴더에 넣고 아래처럼 README에 참조하세요.
