@@ -199,13 +199,15 @@ No data → check `VITE_WS_URL` / `VITE_API_BASE`, CORS, and device reachability
 
 3D widget static → verify attitude source mapping (roll/pitch/yaw or quaternion).
 
-
+<div align="center">
 ## 🔐 License
 This project is released under Mira Space Non-Commercial License (MS-NC).
 Educational and non-commercial use only. Commercial use is prohibited without prior written consent.
+
 
 See [LICENSE.md](LICENSE.md). 
 
 Commercial licensing: **support@miraspace.ai**
 
 **© 2025 Mira Space Inc. *All Rights Reserved.**
+</div>

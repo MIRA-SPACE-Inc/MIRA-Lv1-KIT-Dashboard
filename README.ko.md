@@ -204,12 +204,13 @@ Vite	    6.x	                              6.x 최신
 데이터 미표시 → `VITE_WS_URL` / `VITE_API_BASE` / `CORS` / 네트워크 연결 확인
 
 3D 위젯이 움직이지 않음 → 자세 소스(roll/pitch/yaw 또는 quaternion) 매핑 확인
-
+<div align="center">
 ## 🔐 라이선스
 본 프로젝트는 Mira Space Non-Commercial License (MS-NC) 하에 배포됩니다.
 교육/비영리 목적에 한해 사용할 수 있으며, 상업적 사용은 사전 서면 동의 없이 금지됩니다.
-자세한 내용은 LICENSE.md를 참고하세요. 
+자세한 내용은 [LICENSE.md](LICENSE.md)를 참고하세요. 
 
 상업 라이선스: support@miraspace.ai
 
 **© 2025 Mira Space Inc. *All Rights Reserved.**
+</div>
