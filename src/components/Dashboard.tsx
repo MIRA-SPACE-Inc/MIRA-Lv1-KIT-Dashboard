@@ -487,7 +487,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const smoothYawRef = useRef(0);
   const [data, setData] = useState<RawData | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
-  const [rpyHistory, setRpyHistory] = useState<RPY[]>([]);
+  const [, setRpyHistory] = useState<RPY[]>([]);
   const [imageSrc, setImageSrc] = useState("");
   const [ledOn, setLedOn] = useState(false);
   const [unoLedOn, setUnoLedOn] = useState(false);
