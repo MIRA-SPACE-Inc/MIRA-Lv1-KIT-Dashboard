@@ -1,11 +1,9 @@
 [English](LICENSE.md) | [한국어](LICENSE.ko.md)
 
-<!-- LICENSE.md (English) -->
 # MIRA SPACE NON-COMMERCIAL LICENSE (MS-NC License)
 
 **Version 1.0 — October 2025**  
-**Copyright (c) 2025 Mira Space Inc.**  
-**All Rights Reserved.**
+**Copyright (c) 2025 Mira Space Inc.*All Rights Reserved.**
 
 ---
 
