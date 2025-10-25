@@ -59,23 +59,23 @@ yarn preview
 ```
 ## ⚙️ Scripts
 Script	        What it does
-[yarn dev]    	Start Vite dev server
-[yarn build]  	Type-check + Vite build ([tsc -b && vite build])
-[yarn preview]	Preview built bundle
-[yarn lint]	    Run ESLint 9
+`yarn dev`    	Start Vite dev server
+`yarn build`  	Type-check + Vite build (`tsc -b && vite build`)
+`yarn preview`	Preview built bundle
+`yarn lint`	    Run ESLint 9
 
 ## 🧱 Tech Stack & Dependencies
 Runtime/Build: Node ≥18, Vite 6
 
 Core: React 19.1, ReactDOM 19.1, TypeScript 5.8
 
-3D: [three@^0.176.0], [@react-three/fiber@^9.1.2], [@react-three/drei@^10.0.7]
+3D: `three@^0.176.0`, `@react-three/fiber@^9.1.2`, `@react-three/drei@^10.0.7`
 
-Charts/UI: [recharts@^2.15.3], [styled-components@^6.1.18], [react-icons@^5.5.0]
+Charts/UI: `recharts@^2.15.3`, `styled-components@^6.1.18`, `react-icons@^5.5.0`
 
-Linting: ESLint 9, [@eslint/js], [typescript-eslint@^8.30.1], [eslint-plugin-react-hooks], [eslint-plugin-react-refresh], [globals]
+Linting: ESLint 9, `@eslint/js`, `typescript-eslint@^8.30.1`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`
 
-Note: The dependency [all] is declared in [package.json]. A standard [yarn install] / [npm install] installs it automatically; if not, run [yarn add all] (or [npm i all]) and retry.
+Note: The dependency `all` is declared in `package.json`. A standard `yarn install` / `npm install` installs it automatically; if not, run `yarn add all` (or `npm i all`) and retry.
 
 ## 📦 Project Structure (example)
 ```csharp
@@ -99,7 +99,7 @@ Create a local env file:
 ```bash
 cp .env.example .env.local
 ```
-[.env.local] example:
+`.env.local` example:
 
 ```dotenv
 VITE_API_BASE=http://192.168.4.1:8080
@@ -116,7 +116,7 @@ VITE_CAMERA_SNAPSHOT_URL=http://192.168.4.1:8080/cam.jpg
 VITE_TELEMETRY_REFRESH_MS=1000
 VITE_DEBUG=true
 ```
-> Never commit secrets. Ensure [.env*] are listed in [.gitignore.]
+> Never commit secrets. Ensure `.env*` are listed in `.gitignore.`
 
 ## 🧪 Linting (ESLint 9)
 This repo ships with ESLint 9 and TypeScript support out of the box.
@@ -126,7 +126,7 @@ This repo ships with ESLint 9 and TypeScript support out of the box.
 yarn lint
 ```
 
-• Suggested [eslint.config.js] (matches installed plugins):
+• Suggested `eslint.config.js` (matches installed plugins):
 
 ```js
 // eslint.config.js
@@ -187,11 +187,11 @@ Browsers	Last 2 versions of
 
 
 ## 🧯 Troubleshooting
-Module “all” not found / resolution error → run [yarn add all] (or [npm i all]) then [yarn dev].
+Module “all” not found / resolution error → run `yarn add all` (or `npm i all`) then `yarn dev`.
 
-Port in use → change Vite port: [vite --port 5174] or set [VITE_PORT] and pass via CLI.
+Port in use → change Vite port: `vite --port 5174` or set `VITE_PORT` and pass via CLI.
 
-No data → check [VITE_WS_URL] / [VITE_API_BASE], CORS, and device reachability.
+No data → check `VITE_WS_URL` / `VITE_API_BASE`, CORS, and device reachability.
 
 3D widget static → verify attitude source mapping (roll/pitch/yaw or quaternion).
 
@@ -199,5 +199,9 @@ No data → check [VITE_WS_URL] / [VITE_API_BASE], CORS, and device reachability
 ## 🔐 License
 This project is released under Mira Space Non-Commercial License (MS-NC).
 Educational and non-commercial use only. Commercial use is prohibited without prior written consent.
-See [LICENSE.md](LICENSE.md). Commercial licensing: **support@miraspace.ai**
+
+See [LICENSE.md](LICENSE.md). 
+
+Commercial licensing: **support@miraspace.ai**
+
 **© 2025 Mira Space Inc. *All Rights Reserved.**
