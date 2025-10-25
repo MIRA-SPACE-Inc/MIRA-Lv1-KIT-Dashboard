@@ -12,7 +12,7 @@
 > **Mira Space CubeSat Kit Lv.1 (MIRA-Launchpad)** 대시보드.  
 > **React 19 + TypeScript 5.8 + Vite 6** 기반으로 텔레메트리/헬스/3D 자세를 실시간 시각화합니다.
 
-[English](README.md) · **한국어**
+**[English](README.md)** · **한국어**
 
 </div>
 ---

@@ -12,7 +12,7 @@
 > **Mira Space CubeSat Kit Lv.1 (MIRA-Launchpad)** dashboard built with **React 19 + TypeScript 5.8 + Vite 6**.  
 > Visualizes sensor telemetry, device/health, and 3D attitude in real time.
 
-**English** · [한국어](README.ko.md)
+**English** · **[한국어](README.ko.md)**
 
 </div>
 ---
