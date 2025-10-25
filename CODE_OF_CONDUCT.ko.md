@@ -1,3 +1,5 @@
+[English](CODE_OF_CONDUCT.md) | [한국어](CODE_OF_CONDUCT.ko.md)
+
 # Mira Space Community Code of Conduct
 
 우리는 누구나 안전하고 환영받는 환경을 조성하기 위해 노력합니다. 본 프로젝트에 참여하는 모든 분(기여자, 이슈 작성자, 리뷰어, 유지보수자 등)은 아래 규범을 준수해야 합니다.
