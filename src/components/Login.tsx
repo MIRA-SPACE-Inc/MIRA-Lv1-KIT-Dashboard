@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import type { FC, KeyboardEvent } from "react";
-import styled, { css } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import Logo from "../assets/Logo_w.png";
 
 export type Creds = { baseUrl: string; user: string; pass: string };
@@ -20,7 +20,7 @@ const MASTER_BASEURL = String(ENV.VITE_MASTER_BASEURL ?? "").trim();
 const MASTER_USER = String(ENV.VITE_MASTER_USER ?? "").trim();
 const MASTER_PASS = String(ENV.VITE_MASTER_PASS ?? "");
 
-/* --- Helpers --- */
+/* ---------------- Helpers ---------------- */
 function ctEq(a: string, b: string) {
   if (a.length !== b.length) return false;
   let r = 0;
@@ -46,12 +46,6 @@ function isMasterMatch(baseUrl: string, user: string, pass: string) {
   const userIn = String(user).trim();
   const passIn = String(pass).trim();
 
-  // Debug log
-  // console.log("[MASTER CHECK]", {
-  //   ENABLE_MASTER, A, B, userIn, MASTER_USER,
-  //   eq: { url: A === B, user: userIn === MASTER_USER, pass: passIn === MASTER_PASS }
-  // });
-
   return ctEq(A, B) && ctEq(userIn, MASTER_USER) && ctEq(passIn, MASTER_PASS);
 }
 
@@ -68,104 +62,404 @@ const masterFromStorage = () => {
   }
 };
 
-/* --- UI --- */
+/* ---------------- Background Animations ---------------- */
+const driftA = keyframes`
+  0%   { transform: translate3d(-4%, -3%, 0) scale(1); }
+  25%  { transform: translate3d(3%, -1%, 0) scale(1.04); }
+  50%  { transform: translate3d(6%, 3%, 0) scale(1.08); }
+  75%  { transform: translate3d(-2%, 4%, 0) scale(1.03); }
+  100% { transform: translate3d(-4%, -3%, 0) scale(1); }
+`;
+
+const driftB = keyframes`
+  0%   { transform: translate3d(6%, 2%, 0) scale(1.08); }
+  25%  { transform: translate3d(2%, -4%, 0) scale(1.02); }
+  50%  { transform: translate3d(-4%, -2%, 0) scale(1.06); }
+  75%  { transform: translate3d(-1%, 4%, 0) scale(1.1); }
+  100% { transform: translate3d(6%, 2%, 0) scale(1.08); }
+`;
+
+const breathe = keyframes`
+  0%   { opacity: 0.22; }
+  50%  { opacity: 0.36; }
+  100% { opacity: 0.22; }
+`;
+
+const shimmer = keyframes`
+  0%   { opacity: 0.20; }
+  50%  { opacity: 0.28; }
+  100% { opacity: 0.20; }
+`;
+
+/* ---------------- UI ---------------- */
 const FullScreen = styled.div`
   position: fixed;
   inset: 0;
   width: 100vw;
   height: 100vh;
-  background: #000;
+  overflow: hidden;
+  background: #040507;
   display: flex;
   align-items: center;
   justify-content: center;
+  isolation: isolate;
 `;
+
+const BackgroundScene = styled.div`
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+`;
+
+const BaseDark = styled.div`
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 50% 48%,
+      rgba(18, 20, 28, 0.95) 0%,
+      rgba(7, 8, 12, 0.98) 42%,
+      rgba(2, 3, 5, 1) 78%
+    ),
+    linear-gradient(180deg, #050608 0%, #030406 100%);
+`;
+
+const GlowOne = styled.div`
+  position: absolute;
+  inset: -14%;
+  background: radial-gradient(
+    circle at 58% 42%,
+    rgba(255, 52, 120, 0.18) 0%,
+    rgba(255, 52, 120, 0.1) 16%,
+    rgba(255, 52, 120, 0.045) 26%,
+    transparent 42%
+  );
+  filter: blur(72px);
+  mix-blend-mode: screen;
+  animation:
+    ${driftA} 34s ease-in-out infinite,
+    ${breathe} 10s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const GlowTwo = styled.div`
+  position: absolute;
+  inset: -16%;
+  background: radial-gradient(
+    circle at 43% 55%,
+    rgba(74, 104, 255, 0.14) 0%,
+    rgba(74, 104, 255, 0.08) 14%,
+    rgba(74, 104, 255, 0.035) 24%,
+    transparent 38%
+  );
+  filter: blur(86px);
+  mix-blend-mode: screen;
+  animation:
+    ${driftB} 42s ease-in-out infinite,
+    ${breathe} 14s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const GlowThree = styled.div`
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.028) 0%,
+    rgba(255, 255, 255, 0.012) 12%,
+    transparent 30%
+  );
+  filter: blur(110px);
+  mix-blend-mode: screen;
+  animation: ${shimmer} 12s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const GridLayer = styled.div`
+  position: absolute;
+  inset: 0;
+  opacity: 0.7;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 90px 90px;
+  background-position: center center;
+`;
+
+const GridLayerFine = styled.div`
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.05) 0.5px, transparent 0.5px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0.5px, transparent 0.5px);
+  background-size: 10px 10px;
+  background-position: center center;
+`;
+
+const CenterBloom = styled.div`
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.035) 0%,
+    rgba(255, 255, 255, 0.014) 10%,
+    transparent 24%
+  );
+  mix-blend-mode: screen;
+`;
+
+const NoiseLayer = styled.div`
+  position: absolute;
+  inset: 0;
+  opacity: 0.032;
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.5) 0.45px,
+    transparent 0.45px
+  );
+  background-size: 4px 4px;
+  mix-blend-mode: soft-light;
+`;
+
+const Vignette = styled.div`
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at center,
+    transparent 0%,
+    transparent 18%,
+    rgba(0, 0, 0, 0.18) 38%,
+    rgba(0, 0, 0, 0.52) 68%,
+    rgba(0, 0, 0, 0.9) 100%
+  );
+`;
+
+const Content = styled.div`
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: grid;
+  place-items: center;
+`;
+
 const SplashImage = styled.img<{ fadeOut?: boolean }>`
-  width: 120px;
+  width: 96px;
   opacity: ${({ fadeOut }) => (fadeOut ? 0 : 1)};
   transition: opacity 0.5s ease;
+  filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.08));
 `;
-const Wrapper = styled.div`
-  width: 90%;
-  max-width: 400px;
-  padding: 2rem 1.5rem;
-  border-radius: 8px;
-  background: transparent;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+
+const Form = styled.form`
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
 `;
-const Input = styled.input`
-  width: 80%;
-  padding: 0.75rem;
-  margin-bottom: 0.8rem;
-  border-radius: 4px;
-  border: 1px solid #555;
+
+const Wrapper = styled.div`
+  position: relative;
+  width: min(88vw, 320px);
+  padding: 1rem 0.65rem;
+  border-radius: 20px;
   background: transparent;
-  color: #fff;
-  font-size: 0.8rem;
-  outline: none;
-  transition: border-color 0.2s ease, background 0.2s ease;
-  &:hover,
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+`;
+
+const CardTitle = styled.h1`
+  font-family: "helvetica" !important;
+  margin: 0px;
+  font-size: 30px;
+  /* letter-spacing: 0.7em; */
+  color: rgb(232, 236, 246);
+  font-weight: 600;
+  text-align: center;
+`;
+const CardTitle1 = styled.h2`
+  font-family: "helvetica" !important;
+  text-transform: uppercase;
+  margin: 0 0 0px;
+  font-size: 10px;
+  color: rgb(232, 236, 246);
+  font-weight: 600;
+  text-align: center;
+`;
+const CardTitle2 = styled.h3`
+  margin: 0 0 12px;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: rgba(232, 236, 246, 0.547);
+  font-weight: 600;
+  text-align: center;
+`;
+
+const Input = styled.input`
+  width: 70%;
+  padding: 0.82rem 0.95rem;
+  margin-bottom: 0.7rem;
+  border-radius: 15px;
+  border: 1px solid rgba(255, 255, 255, 0);
+  background: rgba(255, 255, 255, 0.03) 0%;
+  color: #f5f7fb;
+  font-size: 0.74rem;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease,
+    transform 0.2s ease;
+  caret-color: #ffffff;
+
+  &::placeholder {
+    color: rgba(210, 216, 228, 0.5);
+  }
+
+  &:hover {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.045) 0%,
+        rgba(255, 255, 255, 0.022) 100%
+      ),
+      radial-gradient(
+        circle at 50% 0%,
+        rgba(255, 255, 255, 0.04) 0%,
+        transparent 58%
+      );
+  }
+
   &:focus {
-    border-color: #f4fb8d;
+    transform: translateY(-1px);
+    background:
+      linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.05) 0%,
+        rgba(255, 255, 255, 0.024) 100%
+      ),
+      radial-gradient(
+        circle at 20% 10%,
+        rgba(255, 255, 255, 0.045) 0%,
+        transparent 42%
+      );
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.04),
+      0 0 0 1px rgba(255, 255, 255, 0.035),
+      0 8px 24px rgba(0, 0, 0, 0.14),
+      0 0 24px rgba(255, 72, 132, 0.04),
+      0 0 20px rgba(74, 104, 255, 0.03);
   }
 `;
+
 const Button = styled.button<{ disabled?: boolean }>`
-  width: 70%;
-  padding: 0.75rem;
-  margin-top: 0.5rem;
-  border-radius: 4px;
-  font-size: 0.7rem;
-  font-weight: bold;
-  border: 1px solid #fff;
-  color: #fff;
+  width: 60%;
+  padding: 0.82rem 0.95rem;
+  margin-top: 0.45rem;
+  border-radius: 999px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.038) 0%,
+      rgba(255, 255, 255, 0.016) 100%
+    ),
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(255, 255, 255, 0.05) 0%,
+      transparent 58%
+    );
+  backdrop-filter: blur(10px) saturate(108%);
+  -webkit-backdrop-filter: blur(10px) saturate(108%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 4px 18px rgba(0, 0, 0, 0.14);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.22s ease;
   outline: none;
+
   ${({ disabled }) =>
     disabled
       ? css`
-          opacity: 0.5;
+          opacity: 0.42;
           cursor: not-allowed;
         `
       : css`
           &:hover {
-            border-color: #f4fb8d;
+            transform: translateY(-1px);
+            /* border-color: rgba(255, 255, 255, 0.15); */
+            background:
+              linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.05) 0%,
+                rgba(255, 255, 255, 0.022) 100%
+              ),
+              radial-gradient(
+                circle at 50% 0%,
+                rgba(255, 255, 255, 0.06) 0%,
+                transparent 58%
+              );
+            box-shadow:
+              inset 0 1px 0 rgba(255, 255, 255, 0.05),
+              0 8px 24px rgba(0, 0, 0, 0.16);
           }
         `}
 `;
-const Badge = styled.div`
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  padding: 4px 8px;
-  font-size: 10px;
-  border-radius: 999px;
-  color: #111;
-  background: #ffda79;
-  border: 1px solid #222;
-  letter-spacing: 0.3px;
-`;
+
 const Message = styled.div<{ tone?: "ok" | "error" | "muted" }>`
   margin-top: 8px;
-  min-height: 18px;
-  font-size: 12px;
-  letter-spacing: 0.2px;
+  min-height: 16px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-align: center;
   color: ${({ tone }) =>
-    tone === "ok" ? "#6ee7b7" : tone === "error" ? "#f87171" : "#9ab0c2"};
+    tone === "ok"
+      ? "#9af0c7"
+      : tone === "error"
+        ? "#ff8b98"
+        : "rgba(202, 212, 228, 0.66)"};
   transition: opacity 0.2s ease;
 `;
+
+const Badge = styled.div`
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 5px 9px;
+  font-size: 9px;
+  border-radius: 999px;
+  color: #fff4c7;
+  background: rgba(255, 218, 121, 0.09);
+  border: 1px solid rgba(255, 218, 121, 0.18);
+  backdrop-filter: blur(10px);
+  letter-spacing: 0.04em;
+`;
+
 const PostSplashScreen = styled.div<{ show: boolean }>`
   position: fixed;
   inset: 0;
   display: grid;
   place-items: center;
-  background: #000;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(6px);
   opacity: ${({ show }) => (show ? 1 : 0)};
   pointer-events: ${({ show }) => (show ? "auto" : "none")};
   transition: opacity 0.45s ease;
+  z-index: 5;
 `;
+
 const DotsFixed = styled.span`
   display: inline-block;
   width: 3ch;
@@ -173,7 +467,18 @@ const DotsFixed = styled.span`
   white-space: pre;
 `;
 
-/* --- Components --- */
+const Copyright = styled.p`
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 7px;
+  color: #ffffff6e;
+  z-index: 3;
+`;
+
+/* ---------------- Components ---------------- */
 export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
   const [baseUrl, setBaseUrl] = useState("");
   const [user, setUser] = useState("");
@@ -185,7 +490,6 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
   const [dots, setDots] = useState(1);
 
   const [isMasterActive, setIsMasterActive] = useState(masterFromStorage());
-
   const [postSplashShow, setPostSplashShow] = useState(false);
 
   const isEmpty = !baseUrl.trim() || !user.trim() || !pass.trim();
@@ -227,8 +531,9 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
               "Basic " + btoa(`${String(user).trim()}:${String(pass).trim()}`),
           },
           cache: "no-store",
-        }
+        },
       );
+
       if (res.ok) {
         setStatus("success");
         proceedSuccessFlow(api);
@@ -257,18 +562,19 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
   return (
     <>
       <Wrapper>
-        <CardTitle>MIRA MISSION CONTROL</CardTitle>
-        <br />
-        <form
+        <CardTitle>M&emsp; &emsp;I&emsp; &emsp;R&emsp; &emsp;A</CardTitle>
+        <CardTitle1>
+          S&ensp; p&ensp; a&ensp; c&ensp; e &ensp;&nbsp; F&ensp; o&ensp; u&ensp;
+          n&ensp; d&ensp; r&ensp; y
+        </CardTitle1>
+        <CardTitle2>
+          M&ensp;I&ensp;S&ensp;S&ensp;I&ensp;O&ensp;N&emsp;C&nbsp;O&nbsp;N&nbsp;T&nbsp;R&nbsp;O&nbsp;L
+        </CardTitle2>
+
+        <Form
           onSubmit={(e) => {
             e.preventDefault();
             handleConnect();
-          }}
-          style={{
-            width: "100%",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
           }}
         >
           <Input
@@ -290,25 +596,31 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
             onChange={(e) => setPass(e.currentTarget.value)}
             onKeyDown={onEnterKey}
           />
+
           <Button type="submit" disabled={isEmpty || status === "connecting"}>
             {ENABLE_MASTER ? "Connect (MASTER READY)" : "Connect"}
           </Button>
 
           {status === "idle" && <Message tone="muted">&nbsp;</Message>}
+
           {status === "connecting" && (
             <Message tone="muted">
-              Satellite Connecting<DotsFixed>{".".repeat(dots)}</DotsFixed>
+              Satellite Connecting
+              <DotsFixed>{".".repeat(dots)}</DotsFixed>
             </Message>
           )}
+
           {status === "error" && (
             <Message tone="error">
-              Connection failed. Please check your information and try again.
+              Connection failed. <br />
+              Please check your information and try again.
             </Message>
           )}
+
           {status === "success" && (
             <Message tone="ok">{`${user} Connected!`}</Message>
           )}
-        </form>
+        </Form>
 
         {isMasterActive && <Badge>MASTER OVERRIDE ENABLED</Badge>}
       </Wrapper>
@@ -320,13 +632,6 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
   );
 };
 
-const CardTitle = styled.h3`
-  margin: 0 0 8px;
-  font-size: 12px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--muted);
-`;
 console.log(
   "[ENV SNAPSHOT]",
   "VITE_ENABLE_MASTER_BACKDOOR=",
@@ -336,8 +641,9 @@ console.log(
   "VITE_MASTER_USER=",
   import.meta.env.VITE_MASTER_USER,
   "VITE_MASTER_PASS=",
-  import.meta.env.VITE_MASTER_PASS ? "***set***" : "(empty)"
+  import.meta.env.VITE_MASTER_PASS ? "***set***" : "(empty)",
 );
+
 export const SplashLogin: FC<LoginProps> = ({ onLogin }) => {
   const [showSplash, setShowSplash] = useState(true);
   const [fadeOut, setFadeOut] = useState(false);
@@ -345,6 +651,7 @@ export const SplashLogin: FC<LoginProps> = ({ onLogin }) => {
   useEffect(() => {
     const fadeTimer = setTimeout(() => setFadeOut(true), 1500);
     const hideTimer = setTimeout(() => setShowSplash(false), 2000);
+
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
@@ -353,11 +660,26 @@ export const SplashLogin: FC<LoginProps> = ({ onLogin }) => {
 
   return (
     <FullScreen>
-      {showSplash ? (
-        <SplashImage src={Logo} alt="Logo" fadeOut={fadeOut} />
-      ) : (
-        <LoginForm onLogin={onLogin} />
-      )}
+      <BackgroundScene>
+        <BaseDark />
+        <GlowOne />
+        <GlowTwo />
+        <GlowThree />
+        <GridLayer />
+        <GridLayerFine />
+        <CenterBloom />
+        <NoiseLayer />
+        <Vignette />
+      </BackgroundScene>
+
+      <Content>
+        {showSplash ? (
+          <SplashImage src={Logo} alt="Logo" fadeOut={fadeOut} />
+        ) : (
+          <LoginForm onLogin={onLogin} />
+        )}
+      </Content>
+      <Copyright>&#169; 2026 MIRA Space Inc. All rights reserved.</Copyright>
     </FullScreen>
   );
 };
