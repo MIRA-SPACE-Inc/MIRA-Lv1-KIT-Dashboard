@@ -5,7 +5,7 @@ import MiraLogo from "../assets/mira-launchpad.png";
 import MiraPIC from "../assets/mira-pic.png";
 import { Canvas } from "@react-three/fiber";
 import OrientationCube from "./OrientationCube";
-import styled from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import {
   FiWifi,
   FiWifiOff,
@@ -19,6 +19,7 @@ import {
   FiGrid,
   FiFileText,
   FiClock,
+  FiRotateCcw,
 } from "react-icons/fi";
 import { FaInstagram } from "react-icons/fa";
 import {
@@ -124,20 +125,105 @@ interface RPY {
   yaw: number;
 }
 
-let prevRoll = 0,
-  prevPitch = 0,
-  prevYaw = 0;
+// let prevRoll = 0,
+//   prevPitch = 0,
+//   prevYaw = 0;
 
-const MED_N = 5;
-const EMA_A = 0.15;
-const DEAD_BAND = 0.4;
+// const MED_N = 5;
+// const EMA_A = 0.15;
+// const DEAD_BAND = 0.4;
 
-/* --- Design Tokens --- */
+/* ---------------- Background Motion ---------------- */
+const driftA = keyframes`
+  0%   { transform: translate3d(-4%, -3%, 0) scale(1); }
+  25%  { transform: translate3d(3%, -1%, 0) scale(1.04); }
+  50%  { transform: translate3d(6%, 3%, 0) scale(1.08); }
+  75%  { transform: translate3d(-2%, 4%, 0) scale(1.03); }
+  100% { transform: translate3d(-4%, -3%, 0) scale(1); }
+`;
+
+const driftB = keyframes`
+  0%   { transform: translate3d(6%, 2%, 0) scale(1.08); }
+  25%  { transform: translate3d(2%, -4%, 0) scale(1.02); }
+  50%  { transform: translate3d(-4%, -2%, 0) scale(1.06); }
+  75%  { transform: translate3d(-1%, 4%, 0) scale(1.1); }
+  100% { transform: translate3d(6%, 2%, 0) scale(1.08); }
+`;
+
+const breathe = keyframes`
+  0%   { opacity: 0.22; }
+  50%  { opacity: 0.36; }
+  100% { opacity: 0.22; }
+`;
+
+const shimmer = keyframes`
+  0%   { opacity: 0.18; }
+  50%  { opacity: 0.28; }
+  100% { opacity: 0.18; }
+`;
+
+/* ---------------- Shared Glass ---------------- */
+const glass = css`
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.045) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(18, 20, 28, 0.72) 0%,
+      rgba(10, 12, 18, 0.58) 100%
+    );
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.02),
+    0 18px 40px rgba(0, 0, 0, 0.26),
+    0 6px 18px rgba(0, 0, 0, 0.2);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.09) 0%,
+      rgba(255, 255, 255, 0.025) 24%,
+      transparent 50%,
+      rgba(255, 255, 255, 0.015) 100%
+    );
+  }
+`;
+
+const panelInset = css`
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.018) 100%
+    ),
+    rgba(7, 9, 13, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 8px 24px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+`;
+
+/* ---------------- App Shell ---------------- */
 const AppShell = styled.div`
-  --bg: #0b0d10;
-  --bg-soft: #101317;
-  --panel: #12161c;
-  --panel-2: #151a21;
+  --bg: #050608;
+  --bg-soft: rgba(10, 13, 18, 0.72);
+  --panel: rgba(16, 20, 28, 0.34);
+  --panel-2: rgba(16, 20, 28, 0.24);
   --text: #e8eef6;
   --muted: #9ab0c2;
   --accent: #fff77a;
@@ -147,308 +233,984 @@ const AppShell = styled.div`
   display: grid;
   grid-template-columns: 240px 1fr;
   grid-template-rows: 64px 1fr;
-  height: 100vh;
+  height: 100dvh;
   width: 100vw;
-  background: radial-gradient(
-      1200px 800px at 10% -10%,
-      rgba(35, 35, 35, 0.08),
-      transparent 60%
+  overflow: hidden;
+  background:
+    radial-gradient(
+      900px 600px at 56% 40%,
+      rgba(242, 72, 34, 0.07),
+      transparent 36%
     ),
-    var(--bg);
+    radial-gradient(
+      900px 600px at 42% 58%,
+      rgba(0, 112, 243, 0.07),
+      transparent 36%
+    ),
+    radial-gradient(
+      circle at 50% 48%,
+      rgba(18, 20, 28, 0.95) 0%,
+      rgba(7, 8, 12, 0.98) 42%,
+      rgba(2, 3, 5, 1) 78%
+    ),
+    linear-gradient(180deg, #050608 0%, #030406 100%);
   color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto,
-    "Noto Sans KR", "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  font-family:
+    ui-sans-serif,
+    system-ui,
+    -apple-system,
+    Segoe UI,
+    Roboto,
+    "Noto Sans KR",
+    "Helvetica Neue",
+    Arial,
+    "Noto Sans",
+    sans-serif;
 `;
 
-/* --- Header / Sidebar --- */
+const DashboardBackdrop = styled.div`
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+`;
+
+const BaseDark = styled.div`
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 50% 48%,
+      rgba(18, 20, 28, 0.95) 0%,
+      rgba(7, 8, 12, 0.98) 42%,
+      rgba(2, 3, 5, 1) 78%
+    ),
+    linear-gradient(180deg, #050608 0%, #030406 100%);
+`;
+
+const GlowOne = styled.div`
+  position: absolute;
+  inset: -14%;
+  background: radial-gradient(
+    circle at 56% 44%,
+    rgba(242, 72, 34, 0.11) 0%,
+    rgba(242, 72, 34, 0.045) 16%,
+    transparent 34%
+  );
+  filter: blur(82px);
+  mix-blend-mode: screen;
+  animation:
+    ${driftA} 34s ease-in-out infinite,
+    ${breathe} 10s ease-in-out infinite;
+`;
+
+const GlowTwo = styled.div`
+  position: absolute;
+  inset: -16%;
+  background: radial-gradient(
+    circle at 44% 56%,
+    rgba(76, 141, 255, 0.11) 0%,
+    rgba(76, 141, 255, 0.045) 16%,
+    transparent 34%
+  );
+  filter: blur(88px);
+  mix-blend-mode: screen;
+  animation:
+    ${driftB} 42s ease-in-out infinite,
+    ${breathe} 14s ease-in-out infinite;
+`;
+
+const GlowThree = styled.div`
+  position: absolute;
+  inset: -10%;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(255, 255, 255, 0.028) 0%,
+    rgba(255, 255, 255, 0.01) 12%,
+    transparent 30%
+  );
+  filter: blur(110px);
+  mix-blend-mode: screen;
+  animation: ${shimmer} 12s ease-in-out infinite;
+`;
+
+const GridLayer = styled.div`
+  position: absolute;
+  inset: 0;
+  opacity: 0.3;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.08) 0,
+      rgba(255, 255, 255, 0.08) 1px,
+      transparent 1px,
+      transparent 110px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.08) 0,
+      rgba(255, 255, 255, 0.08) 1px,
+      transparent 1px,
+      transparent 110px
+    );
+`;
+
+const GridLayerFine = styled.div`
+  position: absolute;
+  inset: 0;
+  opacity: 0.22;
+  background-image:
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.05) 0,
+      rgba(255, 255, 255, 0.05) 1px,
+      transparent 1px,
+      transparent 12px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.05) 0,
+      rgba(255, 255, 255, 0.05) 1px,
+      transparent 1px,
+      transparent 12px
+    );
+`;
+
+const CenterBloom = styled.div`
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.02) 0%,
+      rgba(255, 255, 255, 0.006) 10%,
+      transparent 24%
+    ),
+    radial-gradient(
+      circle at 56% 44%,
+      rgba(242, 72, 34, 0.07) 0%,
+      transparent 22%
+    ),
+    radial-gradient(
+      circle at 44% 56%,
+      rgba(76, 141, 255, 0.07) 0%,
+      transparent 22%
+    );
+  mix-blend-mode: screen;
+`;
+
+const NoiseLayer = styled.div`
+  position: absolute;
+  inset: 0;
+  opacity: 0.024;
+  background-image: radial-gradient(
+    rgba(255, 255, 255, 0.5) 0.45px,
+    transparent 0.45px
+  );
+  background-size: 4px 4px;
+  mix-blend-mode: soft-light;
+`;
+
+const Vignette = styled.div`
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at center,
+    transparent 0%,
+    transparent 18%,
+    rgba(0, 0, 0, 0.16) 42%,
+    rgba(0, 0, 0, 0.42) 72%,
+    rgba(0, 0, 0, 0.84) 100%
+  );
+`;
+
+/* ---------------- Header / Sidebar / Main ---------------- */
 const Header = styled.header`
+  ${glass};
+  z-index: 3;
   grid-column: 1 / span 2;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.06),
-    rgba(255, 255, 255, 0.02)
-  );
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  padding: 0 12px;
-  position: sticky;
-  top: 0;
-  z-index: 5;
-  backdrop-filter: saturate(140%) blur(6px);
+  gap: 14px;
+  min-height: 68px;
+  margin: 14px 14px 0;
+  padding: 0 18px;
+  border-radius: 24px;
+
+  @media (max-width: 1100px) {
+    grid-column: 1;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 16px;
+  }
 `;
 
 const Brand = styled.div`
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 320px;
+  gap: 12px;
+  min-width: 0;
+
   & img {
-    height: 28px;
+    height: 30px;
+    width: auto;
+    filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.08));
   }
+
   & h1 {
     margin: 0;
-    font-size: 12px;
-    letter-spacing: 0.12em;
+    font-size: 11px;
+    letter-spacing: 0.16em;
     color: var(--muted);
     white-space: nowrap;
   }
+
   & h1 strong {
     color: var(--text);
-    letter-spacing: 0.02em;
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    font-weight: 700;
   }
 `;
 
 const StatusBar = styled.div`
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
+  flex-wrap: wrap;
 `;
+
 const Pill = styled.div<{
   tone?: "ok" | "warn" | "danger" | "accent";
   fixedW?: number;
 }>`
+  ${panelInset};
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   justify-content: center;
-  padding: 6px 10px;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 12px;
   border-radius: 999px;
-  font-size: 12px;
   white-space: nowrap;
   width: ${({ fixedW }) => (fixedW ? `${fixedW}px` : "auto")};
+  font-size: 12px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
-  background: ${(p) =>
-    p.tone === "ok"
-      ? "linear-gradient(180deg, rgba(126,231,135,.22), rgba(126,231,135,.12))"
-      : p.tone === "warn"
-      ? "linear-gradient(180deg, rgba(255,184,107,.22), rgba(255,184,107,.12))"
-      : p.tone === "danger"
-      ? "linear-gradient(180deg, rgba(255,107,107,.22), rgba(255,107,107,.12))"
-      : "linear-gradient(180deg, rgba(255,255,160,.50), rgba(255,247,122,.32))"};
-  border: 1px solid
-    ${(p) =>
-      p.tone === "ok"
-        ? "rgba(126,231,135,.45)"
-        : p.tone === "warn"
-        ? "rgba(255,184,107,.45)"
-        : p.tone === "danger"
-        ? "rgba(255,107,107,.45)"
-        : "rgba(255,247,122,.7)"};
-  color: ${(p) => (p.tone === "accent" ? "#0b0d10" : "#e8eef6")};
+  color: ${({ tone }) =>
+    tone === "ok"
+      ? "#cbf7dc"
+      : tone === "warn"
+        ? "#ffe0b8"
+        : tone === "danger"
+          ? "#ffb8c2"
+          : "var(--text)"};
+
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 8px 22px rgba(0, 0, 0, 0.16),
+    ${({ tone }) =>
+      tone === "ok"
+        ? "0 0 0 1px rgba(126,231,135,.12)"
+        : tone === "warn"
+          ? "0 0 0 1px rgba(255,184,107,.12)"
+          : tone === "danger"
+            ? "0 0 0 1px rgba(255,107,107,.12)"
+            : "0 0 0 1px rgba(255,255,255,.05)"};
 `;
 
 const Sidebar = styled.aside`
   grid-row: 2;
-  background: linear-gradient(
+  background:
+    linear-gradient(
       180deg,
-      rgba(255, 247, 122, 0.06),
-      transparent 20%
+      rgba(255, 255, 255, 0.05),
+      rgba(255, 255, 255, 0.015)
     ),
-    var(--bg-soft);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+    rgba(12, 16, 22, 0.36);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
   padding: 12px 10px;
+  min-height: 0;
+  overflow: auto;
+
+  @media (max-width: 1100px) {
+    grid-row: 2;
+    margin: 14px 14px 0;
+  }
 `;
+
 const SideTop = styled.div`
-  width: 100%;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 10px;
+  gap: 12px;
 `;
 
 const MissionLogoWrap = styled.div`
-  width: 100%;
+  ${panelInset};
+  width: 90%;
+  min-height: 92px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 0 6px;
+  border-radius: 22px;
+  padding: 8px;
+  margin: 0 auto;
+
   img {
-    width: 160px;
-    max-width: 80%;
+    width: 170px;
+    max-width: 82%;
     height: auto;
     object-fit: contain;
+    filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.06));
   }
 `;
 
 const Nav = styled.nav`
   width: 100%;
   display: grid;
-  gap: 6px;
-  margin-top: 2px;
+  gap: 8px;
 `;
 
 const NavBtn = styled.button<{ active?: boolean }>`
+  ${glass};
   width: 100%;
+  min-height: 46px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 9px 10px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: ${(p) => (p.active ? "#0b0d10" : "var(--text)")};
-  background: ${(p) =>
-    p.active
-      ? "linear-gradient(90deg, var(--accent) 0%, var(--accentEdge) 100%)"
-      : "var(--panel-2)"};
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 16px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 650;
   cursor: pointer;
-  transition: filter 0.18s ease, transform 0.02s;
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease,
+    border-color 0.18s ease,
+    background 0.18s ease;
+
+  background: ${({ active }) =>
+    active
+      ? `
+      linear-gradient(
+        180deg,
+        rgba(255,255,255,0.16) 0%,
+        rgba(255,255,255,0.08) 100%
+      ),
+      linear-gradient(
+        135deg,
+        rgba(76,141,255,0.18) 0%,
+        rgba(242,72,34,0.1) 100%
+      )
+    `
+      : `
+      linear-gradient(
+        180deg,
+        rgba(255,255,255,0.08) 0%,
+        rgba(255,255,255,0.03) 100%
+      ),
+      rgba(12,15,20,0.42)
+    `};
+
+  border-color: ${({ active }) =>
+    active ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.08)"};
+
   &:hover {
-    filter: brightness(1.06);
+    transform: translateY(-1px);
+    filter: brightness(1.04);
   }
+
   &:active {
-    transform: translateY(1px);
+    transform: translateY(0);
   }
 `;
 
 const Main = styled.main`
   grid-row: 2;
-  background: repeating-linear-gradient(
+  background:
+    repeating-linear-gradient(
       0deg,
       transparent,
       transparent 28px,
       var(--grid) 29px,
       transparent 30px
     ),
-    var(--bg);
+    transparent;
   padding: 12px;
+  min-height: 0;
   overflow: auto;
+
+  @media (max-width: 1100px) {
+    grid-row: 3;
+    margin: 14px;
+  }
 `;
+
 const Grid = styled.div`
   display: grid;
-  gap: 12px;
-  grid-template-columns: 2.2fr 1fr;
+  gap: 14px;
+  grid-template-columns: 2.15fr 1fr;
   grid-auto-rows: min-content;
-  @media (max-width: 1200px) {
+
+  @media (max-width: 1280px) {
     grid-template-columns: 1fr;
   }
 `;
+
 const Card = styled.section<{ span?: number }>`
-  background: linear-gradient(
+  background:
+    linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.02),
-      rgba(0, 0, 0, 0.08)
+      rgba(255, 255, 255, 0.045),
+      rgba(255, 255, 255, 0.012)
     ),
-    var(--panel);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 12px;
+    rgba(14, 18, 24, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  border-radius: 18px;
   padding: 12px;
   position: relative;
   grid-column: span ${(p) => p.span || 1};
-  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4) inset, 0 6px 18px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    0 10px 30px rgba(0, 0, 0, 0.18);
+
+  @media (max-width: 1280px) {
+    grid-column: span 1;
+  }
 `;
+
 const CardTitle = styled.h3`
-  margin: 0 0 8px;
-  font-size: 12px;
-  letter-spacing: 0.12em;
+  margin: 0 0 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--muted);
 `;
-const Row3 = styled.div`
+
+const SectionSplit = styled.div`
   display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  grid-template-columns: 340px 1fr;
+  align-items: center;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
 `;
 
-/* --- Small UI --- */
-const Button = styled.button<{ tone?: "primary" | "ghost" }>`
+const WideSplit = styled.div`
+  display: grid;
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 14px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const Row3 = styled.div`
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  @media (max-width: 760px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const PanelInset = styled.div`
+  ${panelInset};
+  border-radius: 20px;
+`;
+
+const MediaFrame = styled(PanelInset)`
+  overflow: hidden;
+`;
+
+const CanvasFrame = styled(MediaFrame)`
   width: 100%;
-  padding: 9px 10px;
-  border-radius: 10px;
+  max-width: 340px;
+  height: 228px;
+  margin: 0 auto;
+`;
+
+const DataPanel = styled(PanelInset)`
+  padding: 14px;
+`;
+
+const TerminalBlock = styled(PanelInset)`
+  padding: 12px 14px;
+  border-radius: 18px;
+`;
+
+const Divider = styled.div`
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 10%,
+    rgba(255, 255, 255, 0.08) 90%,
+    transparent 100%
+  );
+`;
+
+const Button = styled.button<{ tone?: "primary" | "ghost" }>`
+  ${glass};
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 16px;
   font-size: 12.5px;
-  font-weight: 700;
-  color: ${(p) => (p.tone === "primary" ? "#0c0f12" : "var(--text)")};
-  background: ${(p) =>
-    p.tone === "primary" ? "var(--accent)" : "var(--panel-2)"};
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-weight: 650;
+  color: var(--text);
   cursor: pointer;
-  transition: filter 0.18s;
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease,
+    border-color 0.18s ease;
+
+  background: ${({ tone }) =>
+    tone === "primary"
+      ? `
+      linear-gradient(
+        180deg,
+        rgba(255,255,255,0.18) 0%,
+        rgba(255,255,255,0.08) 100%
+      ),
+      linear-gradient(
+        135deg,
+        rgba(76,141,255,0.16) 0%,
+        rgba(242,72,34,0.08) 100%
+      )
+    `
+      : `
+      linear-gradient(
+        180deg,
+        rgba(255,255,255,0.08) 0%,
+        rgba(255,255,255,0.03) 100%
+      ),
+      rgba(12,15,20,0.44)
+    `};
+
+  &:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.04);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
   display: flex;
   align-items: center;
   justify-content: space-between;
-  &:hover {
-    filter: brightness(1.06);
-  }
-`;
-const Kbd = styled.kbd`
-  background: #0f1318;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  padding: 1px 5px;
-  border-radius: 6px;
-  font-size: 10.5px;
-  color: var(--muted);
+  gap: 10px;
 `;
 
-/* --- Battery Ring --- */
+const Kbd = styled.kbd`
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 10.5px;
+  font-family: inherit;
+`;
+
+/* ---------------- Battery / Light ---------------- */
 const RingWrap = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
 `;
+
 const Ring = styled.div<{ pct: number }>`
-  --size: 120px;
+  --size: 132px;
   --thick: 12px;
+
   width: var(--size);
   height: var(--size);
   border-radius: 50%;
-  background: radial-gradient(
+  background:
+    radial-gradient(
       farthest-side,
-      #0000 calc(100% - var(--thick) - 1px),
-      rgba(0, 0, 0, 0.7) calc(100% - var(--thick)),
-      rgba(0, 0, 0, 0.7) 0
+      rgba(0, 0, 0, 0) calc(100% - var(--thick) - 1px),
+      rgba(10, 12, 16, 0.84) calc(100% - var(--thick)),
+      rgba(10, 12, 16, 0.84) 0
     ),
     conic-gradient(
-      var(--accent) ${(p) => Math.max(3, p.pct)}%,
-      rgba(255, 255, 255, 0.1) 0
+      rgba(255, 255, 255, 0.94) 0%,
+      rgba(76, 141, 255, 0.92) ${(p) => Math.max(3, p.pct) * 0.65}%,
+      rgba(242, 72, 34, 0.88) ${(p) => Math.max(3, p.pct)}%,
+      rgba(255, 255, 255, 0.09) 0
     );
+
   display: grid;
   place-items: center;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06),
-    inset 0 0 24px rgba(77, 75, 56, 0.1);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 0 28px rgba(255, 255, 255, 0.03),
+    0 18px 38px rgba(0, 0, 0, 0.28);
 `;
+
 const RingText = styled.div`
   text-align: center;
+
   & b {
-    font-size: 18px;
+    font-size: 19px;
+    letter-spacing: -0.03em;
   }
+
   & small {
     display: block;
+    margin-top: 3px;
     color: var(--muted);
     font-size: 10.5px;
   }
 `;
 
-/* --- LightBar --- */
 const LightWrap = styled.div`
   display: grid;
-  gap: 6px;
+  gap: 8px;
 `;
+
 const LightRow = styled.div`
   display: grid;
   grid-template-columns: 20px 1fr 44px;
-  gap: 8px;
+  gap: 10px;
   align-items: center;
 `;
+
 const LightBarOuter = styled.div`
-  height: 10px;
+  height: 12px;
   border-radius: 999px;
   overflow: hidden;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 `;
+
 const LightBarInner = styled.div<{ pct: number }>`
   height: 100%;
   width: ${(p) => Math.max(0, Math.min(100, p.pct))}%;
-  background: linear-gradient(90deg, #2a2a2a, #7acbff, #fff77a);
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(76, 141, 255, 0.85) 0%,
+    rgba(199, 223, 255, 0.95) 55%,
+    rgba(255, 255, 255, 1) 100%
+  );
 `;
 
+const GhostPanel = styled.div`
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.032),
+      rgba(255, 255, 255, 0.01)
+    ),
+    rgba(10, 14, 18, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    0 8px 24px rgba(0, 0, 0, 0.14);
+`;
+
+const AttitudeGrid = styled.div`
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 86px minmax(220px, 320px) 1fr;
+  align-items: stretch;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const CubePanel = styled(GhostPanel)`
+  height: 228px;
+  padding: 6px;
+`;
+
+const AttitudeFooter = styled.div`
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 12px;
+  align-items: end;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const AltimeterShell = styled(GhostPanel)`
+  height: 228px;
+  padding: 10px 8px;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+`;
+
+const AltimeterTrack = styled.div`
+  position: relative;
+  width: 18px;
+  height: 100%;
+  min-height: 132px;
+  border-radius: 999px;
+  background:
+    repeating-linear-gradient(
+      to top,
+      rgba(255, 255, 255, 0.12) 0 1px,
+      transparent 1px 14px
+    ),
+    rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+`;
+
+const AltimeterFill = styled.div<{ $pct: number }>`
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: ${(p) => p.$pct}%;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #9ec8ff 0%, #63e0ff 45%, #fff77a 100%);
+`;
+
+const AltimeterReadout = styled.div`
+  font-size: 12px;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 0.02em;
+`;
+
+const HorizonShell = styled(GhostPanel)`
+  height: 228px;
+  padding: 12px;
+  display: grid;
+  place-items: center;
+`;
+
+const HorizonCircle = styled.div`
+  position: relative;
+  width: min(100%, 200px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #081018;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+`;
+
+const HorizonWorld = styled.div<{ $roll: number; $pitch: number }>`
+  position: absolute;
+  inset: -30%;
+  transform: translateY(${(p) => clamp(p.$pitch, -45, 45) * 1.35}px)
+    rotate(${(p) => -p.$roll}deg);
+  transition: transform 110ms linear;
+`;
+
+const HorizonSky = styled.div`
+  position: absolute;
+  inset: 0 0 50% 0;
+  background: linear-gradient(
+    180deg,
+    rgba(88, 142, 255, 0.68),
+    rgba(28, 60, 110, 0.9)
+  );
+`;
+
+const HorizonGround = styled.div`
+  position: absolute;
+  inset: 50% 0 0 0;
+  background: linear-gradient(
+    180deg,
+    rgba(140, 94, 60, 0.9),
+    rgba(64, 42, 26, 0.96)
+  );
+`;
+
+const HorizonLine = styled.div`
+  position: absolute;
+  left: -20%;
+  right: -20%;
+  top: 50%;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.86);
+  transform: translateY(-50%);
+`;
+
+const HorizonPitchMark = styled.div<{ $y: number; $w?: number }>`
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: ${(p) => p.$w ?? 64}px;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.36);
+  transform: translate(-50%, ${(p) => p.$y}px);
+`;
+
+const HorizonMask = styled.div`
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    inset 0 0 40px rgba(0, 0, 0, 0.16);
+`;
+
+const HorizonCenter = styled.div`
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 58px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.92);
+  border-radius: 0 0 10px 10px;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    width: 18px;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.92);
+    transform: translateY(-50%);
+  }
+
+  &::before {
+    left: 0;
+  }
+
+  &::after {
+    right: 0;
+  }
+`;
+
+/* ---------------- Side Widgets ---------------- */
+const YearCard = styled(PanelInset)`
+  padding: 12px;
+  border-radius: 20px;
+`;
+
+const YearRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted);
+`;
+
+const ProgressTrack = styled.div`
+  position: relative;
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+`;
+
+const ProgressFill = styled.div<{ pct: number }>`
+  height: 100%;
+  width: ${({ pct }) => pct}%;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    rgba(76, 141, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0.95) 55%,
+    rgba(242, 72, 34, 0.85) 100%
+  );
+`;
+
+/* ---------------- Small metric blocks ---------------- */
+const MetricCard = styled(PanelInset)`
+  padding: 14px;
+  border-radius: 18px;
+`;
+
+const MetricHead = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  font-size: 11.5px;
+  margin-bottom: 6px;
+`;
+
+const MetricValue = styled.div`
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+`;
+
+const MetricRow = styled(PanelInset)`
+  padding: 10px 12px;
+  border-radius: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+`;
+
+const MetricRowLabel = styled.span`
+  color: var(--muted);
+  font-size: 11.5px;
+`;
+
+const MetricRowValue = styled.span`
+  font-weight: 700;
+`;
+
+const BlockTitle = styled.div`
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+`;
+
+const Mono = styled.pre`
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted-strong);
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New",
+    monospace;
+`;
+
+const ChartFrame = styled(PanelInset)`
+  height: 226px;
+  padding: 8px 10px 2px;
+  border-radius: 20px;
+`;
 /* --- Utils --- */
 function useUTCClock() {
   const [now, setNow] = useState(new Date());
@@ -465,25 +1227,83 @@ const joinCSV = (arr: (string | number)[][]) =>
         .map((v) =>
           typeof v === "string" && /[,"\n]/.test(v)
             ? `"${v.replace(/"/g, '""')}"`
-            : v
+            : v,
         )
-        .join(",")
+        .join(","),
     )
     .join("\n");
 const pad2 = (n: number) => String(n).padStart(2, "0");
+
+type AbsoluteAttitude = { roll: number; pitch: number; yaw: number };
+
+const clamp = (v: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, v));
+
+const normalize180 = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
+
+function lerpScalar(prev: number, next: number, alpha: number, dead = 0) {
+  const delta = next - prev;
+  if (Math.abs(delta) < dead) return prev;
+  return prev + delta * alpha;
+}
+
+function lerpAngle(prev: number, next: number, alpha: number, dead = 0) {
+  const delta = normalize180(next - prev);
+  if (Math.abs(delta) < dead) return prev;
+  return normalize180(prev + delta * alpha);
+}
+
+function computeAbsoluteAttitude(
+  ax: number,
+  ay: number,
+  az: number,
+  mx: number,
+  my: number,
+  mz: number,
+): AbsoluteAttitude {
+  const roll = Math.atan2(ay, az) * (180 / Math.PI);
+  const pitch = Math.atan2(-ax, Math.hypot(ay, az)) * (180 / Math.PI);
+
+  const rollRad = (roll * Math.PI) / 180;
+  const pitchRad = (pitch * Math.PI) / 180;
+
+  const Xh = mx * Math.cos(pitchRad) + mz * Math.sin(pitchRad);
+  const Yh =
+    mx * Math.sin(rollRad) * Math.sin(pitchRad) +
+    my * Math.cos(rollRad) -
+    mz * Math.sin(rollRad) * Math.cos(pitchRad);
+
+  let yaw = Math.atan2(Yh, Xh) * (180 / Math.PI);
+  if (yaw < 0) yaw += 360;
+
+  return { roll, pitch, yaw };
+}
 
 /* ===== Component ===== */
 const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const [tab, setTab] = useState<TabKey>(
     () =>
       (new URLSearchParams(window.location.search).get("tab") as TabKey) ||
-      "overview"
+      "overview",
   );
 
+  const attitudeZeroRef = useRef<AbsoluteAttitude>({
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+  });
+
+  const lastAbsoluteAttitudeRef = useRef<AbsoluteAttitude>({
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+  });
+
+  const [altitudeMeters, setAltitudeMeters] = useState(0);
   const [connected, setConnected] = useState(false);
   const [connectError, setConnectError] = useState(false);
   const startTimeRef = useRef(Date.now());
-  const prevTimeRef = useRef<number>(Date.now());
+  // const prevTimeRef = useRef<number>(Date.now());
   const smoothRollRef = useRef(0);
   const smoothPitchRef = useRef(0);
   const smoothYawRef = useRef(0);
@@ -501,24 +1321,24 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     BATTERY_EMPTY = 3.0,
     VOLTAGE_DIVIDER_RATIO = 2;
 
-  const gyroBufRef = useRef<[number[], number[], number[]]>([[], [], []]);
-  const gyroEmaRef = useRef<[number, number, number]>([0, 0, 0]);
-  function filtGyro(v: number, axis: 0 | 1 | 2) {
-    const buf = gyroBufRef.current[axis];
-    buf.push(v);
-    if (buf.length > MED_N) buf.shift();
+  // const gyroBufRef = useRef<[number[], number[], number[]]>([[], [], []]);
+  // const gyroEmaRef = useRef<[number, number, number]>([0, 0, 0]);
+  // function filtGyro(v: number, axis: 0 | 1 | 2) {
+  //   const buf = gyroBufRef.current[axis];
+  //   buf.push(v);
+  //   if (buf.length > MED_N) buf.shift();
 
-    const med = [...buf].sort((a, b) => a - b)[Math.floor(buf.length / 2)];
+  //   const med = [...buf].sort((a, b) => a - b)[Math.floor(buf.length / 2)];
 
-    gyroEmaRef.current[axis] =
-      EMA_A * med + (1 - EMA_A) * gyroEmaRef.current[axis];
+  //   gyroEmaRef.current[axis] =
+  //     EMA_A * med + (1 - EMA_A) * gyroEmaRef.current[axis];
 
-    const out =
-      Math.abs(gyroEmaRef.current[axis]) < DEAD_BAND
-        ? 0
-        : gyroEmaRef.current[axis];
-    return out;
-  }
+  //   const out =
+  //     Math.abs(gyroEmaRef.current[axis]) < DEAD_BAND
+  //       ? 0
+  //       : gyroEmaRef.current[axis];
+  //   return out;
+  // }
 
   const apiBase = baseUrl.match(/^https?:\/\//)
     ? baseUrl.replace(/\/+$/, "")
@@ -551,8 +1371,8 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const linkTone: "ok" | "warn" | "danger" = connected
     ? "ok"
     : connectError
-    ? "danger"
-    : "warn";
+      ? "danger"
+      : "warn";
 
   // proxy/stub
   const proxyFetch = async (path: string, timestamp = false) => {
@@ -591,7 +1411,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       if (path === "export_csv")
         return new Response(
           "time,ax,ay,az,gx,gy,gz,mx,my,mz,temp,pressure,altitude,humidity\n",
-          { status: 200, headers: { "Content-Type": "text/csv" } }
+          { status: 200, headers: { "Content-Type": "text/csv" } },
         );
       if (path === "capture") {
         const b64 =
@@ -656,7 +1476,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     let hostStr = apiBaseNorm;
     try {
       const u = new URL(
-        apiBaseNorm.startsWith("http") ? apiBaseNorm : "http://" + apiBaseNorm
+        apiBaseNorm.startsWith("http") ? apiBaseNorm : "http://" + apiBaseNorm,
       );
       hostStr = u.host;
     } catch {}
@@ -709,8 +1529,6 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
           setData(json);
 
           const now = Date.now();
-          const dt = (now - prevTimeRef.current) / 1000;
-          prevTimeRef.current = now;
 
           let ax = +json.ax,
             ay = +json.ay,
@@ -722,42 +1540,43 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
             my = +json.my,
             mz = +json.mz;
 
-          gx = filtGyro(gx, 0);
-          gy = filtGyro(gy, 1);
-          gz = filtGyro(gz, 2);
+          const absAtt = computeAbsoluteAttitude(ax, ay, az, mx, my, mz);
+          lastAbsoluteAttitudeRef.current = absAtt;
 
-          const rollAcc = Math.atan2(ay, az) * (180 / Math.PI);
-          const pitchAcc =
-            Math.atan2(-ax, Math.hypot(ay, az)) * (180 / Math.PI);
+          const relRoll = normalize180(
+            absAtt.roll - attitudeZeroRef.current.roll,
+          );
+          const relPitch = normalize180(
+            absAtt.pitch - attitudeZeroRef.current.pitch,
+          );
+          const relYaw = normalize180(absAtt.yaw - attitudeZeroRef.current.yaw);
 
-          const gnorm = Math.hypot(gx, gy, gz);
-          const alpha =
-            gnorm < 5
-              ? 0.9
-              : gnorm > 50
-              ? 0.995
-              : 0.9 + ((gnorm - 5) * (0.995 - 0.9)) / (50 - 5);
+          const gyroMotion = Math.hypot(gx, gy, gz);
+          const accNorm = Math.hypot(ax, ay, az);
+          const stationary = gyroMotion < 1.2 && Math.abs(accNorm - 1) < 0.08;
 
-          prevRoll = alpha * (prevRoll + gx * dt) + (1 - alpha) * rollAcc;
-          prevPitch = alpha * (prevPitch + gy * dt) + (1 - alpha) * pitchAcc;
+          smoothRollRef.current = lerpScalar(
+            smoothRollRef.current,
+            relRoll,
+            stationary ? 0.1 : 0.24,
+            stationary ? 0.15 : 0.03,
+          );
 
-          const rollRad = (prevRoll * Math.PI) / 180;
-          const pitchRad = (prevPitch * Math.PI) / 180;
-          const Xh = mx * Math.cos(pitchRad) + mz * Math.sin(pitchRad);
-          const Yh =
-            mx * Math.sin(rollRad) * Math.sin(pitchRad) +
-            my * Math.cos(rollRad) -
-            mz * Math.sin(rollRad) * Math.cos(pitchRad);
-          let heading = Math.atan2(Yh, Xh) * (180 / Math.PI);
-          if (heading < 0) heading += 360;
-          prevYaw = alpha * (prevYaw + gz * dt) + (1 - alpha) * heading;
+          smoothPitchRef.current = lerpScalar(
+            smoothPitchRef.current,
+            relPitch,
+            stationary ? 0.1 : 0.24,
+            stationary ? 0.15 : 0.03,
+          );
 
-          const SA = 0.2;
-          smoothRollRef.current =
-            SA * smoothRollRef.current + (1 - SA) * prevRoll;
-          smoothPitchRef.current =
-            SA * smoothPitchRef.current + (1 - SA) * prevPitch;
-          smoothYawRef.current = SA * smoothYawRef.current + (1 - SA) * prevYaw;
+          smoothYawRef.current = lerpAngle(
+            smoothYawRef.current,
+            relYaw,
+            stationary ? 0.08 : 0.18,
+            stationary ? 0.9 : 0.15,
+          );
+
+          setAltitudeMeters(+json.altitude || 0);
 
           const rawVolt = (Number(json.battRaw) / 1023) * VREF;
           const voltVal = rawVolt * VOLTAGE_DIVIDER_RATIO;
@@ -765,8 +1584,9 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
             100,
             Math.max(
               0,
-              ((voltVal - BATTERY_EMPTY) / (BATTERY_FULL - BATTERY_EMPTY)) * 100
-            )
+              ((voltVal - BATTERY_EMPTY) / (BATTERY_FULL - BATTERY_EMPTY)) *
+                100,
+            ),
           );
           const lightPctVal = (1 - Number(json.lightRaw) / 1023) * 100;
 
@@ -866,10 +1686,20 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     } else pushEvent("CAM", "Capture failed");
   };
 
+  const resetAttitudeZero = () => {
+    attitudeZeroRef.current = { ...lastAbsoluteAttitudeRef.current };
+    smoothRollRef.current = 0;
+    smoothPitchRef.current = 0;
+    smoothYawRef.current = 0;
+
+    setData((prev) => (prev ? { ...prev } : prev));
+    pushEvent("ATT", "Attitude zero reset");
+  };
+
   const ts = () => {
     const d = new Date();
     return `${d.getFullYear()}${pad2(d.getMonth() + 1)}${pad2(
-      d.getDate()
+      d.getDate(),
     )}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}`;
   };
   const downloadMissionCSV = () => {
@@ -942,6 +1772,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       if (e.key.toLowerCase() === "c") capture();
       if (e.key.toLowerCase() === "d") downloadMissionCSV();
       if (e.key.toLowerCase() === "e") downloadEventCSV();
+      if (e.key.toLowerCase() === "r") resetAttitudeZero();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -992,6 +1823,18 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
 
   return (
     <AppShell>
+      <DashboardBackdrop>
+        <BaseDark />
+        <GlowOne />
+        <GlowTwo />
+        <GlowThree />
+        <GridLayer />
+        <GridLayerFine />
+        <CenterBloom />
+        <NoiseLayer />
+        <Vignette />
+      </DashboardBackdrop>
+
       <Header>
         <Brand>
           <img src={Logo} alt="Logo" />
@@ -1006,10 +1849,10 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
             {isMaster
               ? "MASTER OVERRIDE"
               : connected
-              ? "LINK: LOCKED"
-              : connectError
-              ? "LINK: FAIL"
-              : "LINK: SEARCH"}
+                ? "LINK: LOCKED"
+                : connectError
+                  ? "LINK: FAIL"
+                  : "LINK: SEARCH"}
           </Pill>
           <Pill tone="ok">
             <FiActivity /> IMU OK
@@ -1035,7 +1878,6 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
           <MissionLogoWrap>
             <img src={MiraLogo} alt="mira" />
           </MissionLogoWrap>
-
           <Nav>
             <NavBtn
               active={tab === "overview"}
@@ -1054,70 +1896,43 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               Mission Log <Kbd>3</Kbd>
             </NavBtn>
           </Nav>
-
           {/* Year widget */}
-          <div
-            style={{
-              width: "100%",
-              padding: "8px 10px",
-              fontSize: 11,
-              color: "var(--muted)",
-              background: "var(--panel)",
-              border: "1px solid rgba(255,255,255,.06)",
-              borderRadius: 10,
-            }}
-          >
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <YearCard>
+            <YearRow>
               <span>Year</span>
               <span>{percent}%</span>
-            </div>
-            <div
-              style={{
-                position: "relative",
-                height: 6,
-                background: "rgba(255,255,255,.06)",
-                borderRadius: 5,
-                marginTop: 6,
-              }}
-            >
-              <div
-                style={{
-                  width: `${percent}%`,
-                  height: "100%",
-                  background: "var(--accent)",
-                  borderRadius: 5,
-                }}
-              />
-            </div>
-            <div
-              style={{
-                marginTop: 4,
-                display: "flex",
-                justifyContent: "space-between",
-              }}
-            >
+            </YearRow>
+
+            <ProgressTrack>
+              <ProgressFill pct={Number(percent)} />
+            </ProgressTrack>
+
+            <YearRow style={{ marginTop: 8 }}>
               <span>Days left</span>
-              <b>{daysLeft}</b>
-            </div>
+              <b style={{ color: "var(--text)" }}>{daysLeft}</b>
+            </YearRow>
+
             <div
               style={{
-                marginTop: 6,
+                marginTop: 10,
                 display: "flex",
                 alignItems: "center",
-                gap: 6,
+                gap: 8,
+                color: "var(--muted)",
+                fontSize: 11.5,
               }}
             >
-              <FaInstagram style={{ opacity: 0.8 }} />
+              <FaInstagram style={{ opacity: 0.82 }} />
               <a
                 href="https://instagram.com/progress_of_years"
                 target="_blank"
                 rel="noreferrer"
-                style={{ color: "var(--text)", fontSize: 11 }}
+                style={{ color: "var(--text)", textDecoration: "none" }}
               >
                 progress_of_years
               </a>
             </div>
-          </div>
+          </YearCard>
         </SideTop>
 
         {/* Quick actions + Exports */}
@@ -1163,30 +1978,18 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
           <Grid>
             <Card>
               <CardTitle>Attitude / Orientation</CardTitle>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "320px 1fr",
-                  gap: 12,
-                  alignItems: "center",
-                }}
-              >
-                <div
-                  style={{
-                    width: 320,
-                    height: 210,
-                    borderRadius: 10,
-                    overflow: "hidden",
-                    background: "var(--bg-soft)",
-                    border: "1px solid rgba(255,255,255,.06)",
-                  }}
-                >
+
+              <AttitudeGrid>
+                <AltimeterTape altitude={altitudeMeters} max={3000} />
+
+                <CubePanel>
                   <Canvas
-                    gl={{ antialias: false }}
+                    gl={{ antialias: true }}
                     dpr={window.devicePixelRatio}
                     camera={{ position: [2.3, 2, 2.3], fov: 45 }}
+                    style={{ width: "100%", height: "100%" }}
                   >
-                    <ambientLight intensity={0.5} />
+                    <ambientLight intensity={0.6} />
                     <directionalLight position={[5, 5, 5]} intensity={1} />
                     <OrientationCube
                       roll={smoothRollRef.current}
@@ -1196,7 +1999,15 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                       unoLed={unoLedOn}
                     />
                   </Canvas>
-                </div>
+                </CubePanel>
+
+                <HorizonIndicator
+                  roll={smoothRollRef.current}
+                  pitch={smoothPitchRef.current}
+                />
+              </AttitudeGrid>
+
+              <AttitudeFooter>
                 <Row3>
                   <MiniMetric
                     icon={<FiActivity />}
@@ -1214,7 +2025,25 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                     value={`${smoothYawRef.current.toFixed(1)}°`}
                   />
                 </Row3>
-              </div>
+
+                <div style={{ display: "grid", gap: 8 }}>
+                  <Button onClick={resetAttitudeZero}>
+                    <FiRotateCcw /> Reset Attitude Zero <Kbd>R</Kbd>
+                  </Button>
+                  <div
+                    style={{
+                      fontSize: 11,
+                      color: "var(--muted)",
+                      textAlign: "right",
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    Use current MPU9250 pose
+                    <br />
+                    as the new reference
+                  </div>
+                </div>
+              </AttitudeFooter>
             </Card>
 
             <Card>
@@ -1243,6 +2072,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                   />
                 </div>
               </div>
+
               <br />
 
               <LightWrap>
@@ -1280,11 +2110,13 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               >
                 <div
                   style={{
-                    borderRadius: 10,
+                    borderRadius: 14,
                     overflow: "hidden",
-                    background: "black",
-                    border: "1px solid rgba(255,255,255,.06)",
+                    background: "rgba(0,0,0,0.22)",
+                    border: "1px solid rgba(255,255,255,.07)",
                     height: 220,
+                    backdropFilter: "blur(10px)",
+                    WebkitBackdropFilter: "blur(10px)",
                   }}
                 >
                   <img
@@ -1315,10 +2147,12 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
 
                 <div
                   style={{
-                    background: "var(--panel-2)",
-                    border: "1px solid rgba(255,255,255,.06)",
-                    borderRadius: 10,
+                    background: "rgba(255,255,255,0.028)",
+                    border: "1px solid rgba(255,255,255,.07)",
+                    borderRadius: 14,
                     padding: "10px",
+                    backdropFilter: "blur(12px)",
+                    WebkitBackdropFilter: "blur(12px)",
                   }}
                 >
                   <div
@@ -1353,11 +2187,11 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                     ];
 
                     const maxLabel = Math.max(
-                      ...rows.map(([label]) => label.length)
+                      ...rows.map(([label]) => label.length),
                     );
                     const text = rows
                       .map(
-                        ([label, val]) => `${label.padEnd(maxLabel)} : ${val}`
+                        ([label, val]) => `${label.padEnd(maxLabel)} : ${val}`,
                       )
                       .join("\n");
 
@@ -1392,57 +2226,6 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                 </div>
               </div>
             </Card>
-
-            <Card>
-              <CardTitle>Accelerometer</CardTitle>
-              <ChartBox
-                data={chartAccel}
-                series={[
-                  ["ax", "#8afc7c"],
-                  ["ay", "#fdd66c"],
-                  ["az", "#63e0ff"],
-                ]}
-              />
-            </Card>
-            <Card>
-              <CardTitle>Gyroscope</CardTitle>
-              <ChartBox
-                data={chartGyro}
-                series={[
-                  ["gx", "#8afc7c"],
-                  ["gy", "#fdd66c"],
-                  ["gz", "#63e0ff"],
-                ]}
-              />
-            </Card>
-            <Card>
-              <CardTitle>Magnetometer</CardTitle>
-              <ChartBox
-                data={chartMag}
-                series={[
-                  ["mx", "#8afc7c"],
-                  ["my", "#fdd66c"],
-                  ["mz", "#63e0ff"],
-                ]}
-              />
-            </Card>
-            <Card>
-              <CardTitle>Environmental</CardTitle>
-              <ChartBox
-                data={chartBME}
-                series={[
-                  ["temp", "#ff9f9f", "Temp (°C)"],
-                  [
-                    "pressureNorm",
-                    "#63e0ff",
-                    `Pressure × ${
-                      PRESSURE_BASE_HPA === 1000 ? "1bar" : "1atm"
-                    }`,
-                  ],
-                  ["humidity", "#8afc7c", "Humidity (%)"],
-                ]}
-              />
-            </Card>
           </Grid>
         )}
 
@@ -1454,9 +2237,9 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               <ChartBox
                 data={chartAccel}
                 series={[
-                  ["ax", "#8afc7c"],
-                  ["ay", "#fdd66c"],
-                  ["az", "#63e0ff"],
+                  ["ax", "#b8d1ff"],
+                  ["ay", "#ffd0b1"],
+                  ["az", "#eaf2ff"],
                 ]}
               />
             </Card>
@@ -1465,9 +2248,9 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               <ChartBox
                 data={chartGyro}
                 series={[
-                  ["gx", "#8afc7c"],
-                  ["gy", "#fdd66c"],
-                  ["gz", "#63e0ff"],
+                  ["gx", "#9fe4d0"],
+                  ["gy", "#b8d1ff"],
+                  ["gz", "#ffd0b1"],
                 ]}
               />
             </Card>
@@ -1512,19 +2295,15 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                   <FiDownload /> Export Mission Log CSV <Kbd>D</Kbd>
                 </Button>
               </div>
-              <div
+              <TerminalBlock
                 ref={missionBoxRef}
                 style={{
                   maxHeight: 440,
                   overflow: "auto",
-                  background: "var(--panel-2)",
-                  borderRadius: 10,
-                  border: "1px solid rgba(255,255,255,.06)",
-                  padding: "10px 12px",
                   fontFamily:
                     "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
-                  fontSize: 8,
-                  lineHeight: 1.4,
+                  fontSize: 9,
+                  lineHeight: 1.45,
                 }}
               >
                 {missionLines.map((arr, i) => {
@@ -1536,22 +2315,23 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                       key={i}
                       style={{
                         display: "grid",
-                        gridTemplateColumns: "40px 40px 1fr",
-                        gap: 8,
+                        gridTemplateColumns: "52px 52px 1fr",
+                        gap: 10,
                         alignItems: "baseline",
+                        padding: "2px 0",
                       }}
                     >
-                      <span style={{ color: "var(--muted)" }}>
-                        {`${hh}:${mm}:${ss}`}
-                      </span>
-                      <span style={{ color: "var(--accent)", fontWeight: 700 }}>
+                      <span
+                        style={{ color: "var(--muted)" }}
+                      >{`${hh}:${mm}:${ss}`}</span>
+                      <span style={{ color: "#d7e7ff", fontWeight: 700 }}>
                         [SATLOG]
                       </span>
                       <span>{arr.join(" ")}</span>
                     </div>
                   );
                 })}
-              </div>
+              </TerminalBlock>
             </Card>
 
             <Card>
@@ -1561,18 +2341,15 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                   <FiDownload /> Export Event Log CSV <Kbd>E</Kbd>
                 </Button>
               </div>
-              <div
+              <TerminalBlock
                 ref={eventBoxRef}
                 style={{
                   maxHeight: 440,
                   overflow: "auto",
-                  background: "var(--panel-2)",
-                  borderRadius: 10,
-                  border: "1px solid rgba(255,255,255,.06)",
-                  padding: "10px 12px",
                   fontFamily:
                     "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
                   fontSize: 12,
+                  lineHeight: 1.5,
                 }}
               >
                 {events.map((l, i) => (
@@ -1580,19 +2357,20 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                     key={i}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "64px 90px 1fr",
-                      gap: 8,
+                      gridTemplateColumns: "70px 96px 1fr",
+                      gap: 10,
                       alignItems: "baseline",
+                      padding: "3px 0",
                     }}
                   >
                     <span style={{ color: "var(--muted)" }}>{l.t}</span>
-                    <span style={{ color: "var(--accent)", fontWeight: 700 }}>
+                    <span style={{ color: "#d7e7ff", fontWeight: 700 }}>
                       [{l.tag}]
                     </span>
                     <span>{l.msg}</span>
                   </div>
                 ))}
-              </div>
+              </TerminalBlock>
             </Card>
           </Grid>
         )}
@@ -1607,100 +2385,66 @@ const MiniMetric: FC<{
   label: string;
   value: string;
 }> = ({ icon, label, value }) => (
-  <div
-    style={{
-      background: "var(--panel-2)",
-      borderRadius: 10,
-      border: "1px solid rgba(255,255,255,.06)",
-      padding: "10px",
-    }}
-  >
-    <div
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 6,
-        color: "var(--muted)",
-        fontSize: 11.5,
-        marginBottom: 4,
-      }}
-    >
+  <MetricCard>
+    <MetricHead>
       {icon} {label}
-    </div>
-    <div style={{ fontSize: 20, fontWeight: 800 }}>{value}</div>
-  </div>
+    </MetricHead>
+    <MetricValue>{value}</MetricValue>
+  </MetricCard>
 );
 
 const Metric: FC<{ label: string; value: string }> = ({ label, value }) => (
-  <div
-    style={{
-      display: "flex",
-      justifyContent: "space-between",
-      alignItems: "baseline",
-      padding: "6px 10px",
-      background: "var(--panel-2)",
-      border: "1px solid rgba(255,255,255,.06)",
-      borderRadius: 10,
-      marginBottom: 6,
-    }}
-  >
-    <span style={{ color: "var(--muted)", fontSize: 11.5 }}>{label}</span>
-    <span style={{ fontWeight: 700 }}>{value}</span>
-  </div>
+  <MetricRow>
+    <MetricRowLabel>{label}</MetricRowLabel>
+    <MetricRowValue>{value}</MetricRowValue>
+  </MetricRow>
 );
 
 const TelemetryBlock: FC<{ title: string; lines: string[] }> = ({
   title,
   lines,
 }) => (
-  <div
-    style={{
-      background: "var(--panel-2)",
-      border: "1px solid rgba(255,255,255,.06)",
-      borderRadius: 10,
-      padding: "10px",
-    }}
-  >
-    <div
-      style={{
-        fontSize: 11.5,
-        letterSpacing: ".12em",
-        color: "var(--muted)",
-        textTransform: "uppercase",
-        marginBottom: 6,
-      }}
-    >
-      {title}
-    </div>
-    <pre style={{ margin: 0, fontSize: 12, lineHeight: 1.4 }}>
-      {lines.join("\n")}
-    </pre>
-  </div>
+  <DataPanel>
+    <BlockTitle>{title}</BlockTitle>
+    <Mono>{lines.join("\n")}</Mono>
+  </DataPanel>
 );
 
 const ChartBox: FC<{
   data: any[];
   series: SeriesSpec[];
 }> = ({ data, series }) => (
-  <div style={{ height: 210 }}>
+  <ChartFrame>
     <ResponsiveContainer width="100%" height="100%">
       <LineChart data={data}>
-        <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 3" />
+        <CartesianGrid stroke="rgba(255,255,255,0.07)" strokeDasharray="3 3" />
         <XAxis
           dataKey="time"
-          tick={{ fontSize: 10, fill: "#9aa8b5" }}
+          tick={{ fontSize: 10, fill: "rgba(212,222,236,0.66)" }}
           interval={3}
           tickCount={6}
+          axisLine={{ stroke: "rgba(255,255,255,0.08)" }}
+          tickLine={{ stroke: "rgba(255,255,255,0.08)" }}
         />
-        <YAxis tick={{ fontSize: 10, fill: "#9aa8b5" }} />
+        <YAxis
+          tick={{ fontSize: 10, fill: "rgba(212,222,236,0.66)" }}
+          axisLine={{ stroke: "rgba(255,255,255,0.08)" }}
+          tickLine={{ stroke: "rgba(255,255,255,0.08)" }}
+        />
         <Tooltip
           contentStyle={{
-            background: "#101317",
-            border: "1px solid rgba(255,255,255,0.12)",
-            borderRadius: 8,
+            background:
+              "linear-gradient(180deg, rgba(20,24,32,0.92), rgba(12,15,20,0.86))",
+            border: "1px solid rgba(255,255,255,0.1)",
+            borderRadius: 16,
+            boxShadow: "0 20px 40px rgba(0,0,0,0.28)",
+            backdropFilter: "blur(18px) saturate(150%)",
+            WebkitBackdropFilter: "blur(18px) saturate(150%)",
+            color: "#eef3fb",
           }}
+          labelStyle={{ color: "rgba(212,222,236,0.72)" }}
         />
-        <Legend wrapperStyle={{ fontSize: 10.5, color: "#c5d0db" }} />
+        <Legend wrapperStyle={{ fontSize: 10.5, color: "#d5dfec" }} />
 
         {series.map((s, i) => {
           const [k, color, label] = s;
@@ -1713,14 +2457,111 @@ const ChartBox: FC<{
               stroke={color}
               dot={false}
               isAnimationActive={false}
-              strokeWidth={1.6}
+              strokeWidth={1.8}
+              strokeOpacity={0.95}
             />
           );
         })}
       </LineChart>
     </ResponsiveContainer>
-  </div>
+  </ChartFrame>
 );
+
+const AltimeterTape: FC<{ altitude: number; max?: number }> = ({
+  altitude,
+  max = 3000,
+}) => {
+  const safeAlt = Number.isFinite(altitude) ? altitude : 0;
+  const pct = clamp((Math.max(0, safeAlt) / max) * 100, 0, 100);
+
+  return (
+    <AltimeterShell>
+      <div
+        style={{
+          fontSize: 10.5,
+          color: "var(--muted)",
+          letterSpacing: ".14em",
+        }}
+      >
+        ALT
+      </div>
+
+      <div
+        style={{
+          position: "relative",
+          width: "100%",
+          height: "100%",
+          display: "grid",
+          placeItems: "center",
+        }}
+      >
+        <div
+          style={{
+            position: "absolute",
+            top: 4,
+            right: 4,
+            fontSize: 10,
+            color: "var(--muted)",
+          }}
+        >
+          {max}
+        </div>
+
+        <AltimeterTrack>
+          <AltimeterFill $pct={pct} />
+        </AltimeterTrack>
+
+        <div
+          style={{
+            position: "absolute",
+            bottom: 4,
+            right: 4,
+            fontSize: 10,
+            color: "var(--muted)",
+          }}
+        >
+          0
+        </div>
+      </div>
+
+      <AltimeterReadout>{safeAlt.toFixed(1)} m</AltimeterReadout>
+    </AltimeterShell>
+  );
+};
+
+const HorizonIndicator: FC<{ roll: number; pitch: number }> = ({
+  roll,
+  pitch,
+}) => {
+  return (
+    <HorizonShell>
+      <div
+        style={{
+          fontSize: 10.5,
+          color: "var(--muted)",
+          letterSpacing: ".14em",
+          marginBottom: 8,
+        }}
+      >
+        HORIZON
+      </div>
+
+      <HorizonCircle>
+        <HorizonWorld $roll={roll} $pitch={pitch}>
+          <HorizonSky />
+          <HorizonGround />
+          <HorizonLine />
+          <HorizonPitchMark $y={-34} $w={42} />
+          <HorizonPitchMark $y={-18} $w={68} />
+          <HorizonPitchMark $y={18} $w={68} />
+          <HorizonPitchMark $y={34} $w={42} />
+        </HorizonWorld>
+        <HorizonMask />
+        <HorizonCenter />
+      </HorizonCircle>
+    </HorizonShell>
+  );
+};
 
 function lightEmoji(pct: number) {
   if (pct > 66) return "☀️";

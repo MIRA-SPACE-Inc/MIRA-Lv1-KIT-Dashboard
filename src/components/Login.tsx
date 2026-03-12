@@ -91,6 +91,17 @@ const shimmer = keyframes`
   100% { opacity: 0.20; }
 `;
 
+const riseFadeIn = keyframes`
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+`;
+
 /* ---------------- UI ---------------- */
 const FullScreen = styled.div`
   position: fixed;
@@ -98,11 +109,16 @@ const FullScreen = styled.div`
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: #040507;
+  background: #050608;
   display: flex;
   align-items: center;
   justify-content: center;
   isolation: isolate;
+
+  --inspx-margin-color: #f24822;
+  --inspx-padding-color: #0bb658;
+  --inspx-size-color: #0070f3;
+  --inspx-active-color: #0070f330;
 `;
 
 const BackgroundScene = styled.div`
@@ -130,13 +146,12 @@ const GlowOne = styled.div`
   position: absolute;
   inset: -14%;
   background: radial-gradient(
-    circle at 58% 42%,
-    rgba(255, 52, 120, 0.18) 0%,
-    rgba(255, 52, 120, 0.1) 16%,
-    rgba(255, 52, 120, 0.045) 26%,
-    transparent 42%
+    circle at 56% 44%,
+    rgba(242, 72, 34, 0.12) 0%,
+    rgba(242, 72, 34, 0.06) 16%,
+    transparent 34%
   );
-  filter: blur(72px);
+  filter: blur(78px);
   mix-blend-mode: screen;
   animation:
     ${driftA} 34s ease-in-out infinite,
@@ -151,13 +166,12 @@ const GlowTwo = styled.div`
   position: absolute;
   inset: -16%;
   background: radial-gradient(
-    circle at 43% 55%,
-    rgba(74, 104, 255, 0.14) 0%,
-    rgba(74, 104, 255, 0.08) 14%,
-    rgba(74, 104, 255, 0.035) 24%,
-    transparent 38%
+    circle at 44% 56%,
+    rgba(0, 112, 243, 0.11) 0%,
+    rgba(0, 112, 243, 0.05) 16%,
+    transparent 34%
   );
-  filter: blur(86px);
+  filter: blur(88px);
   mix-blend-mode: screen;
   animation:
     ${driftB} 42s ease-in-out infinite,
@@ -189,35 +203,81 @@ const GlowThree = styled.div`
 const GridLayer = styled.div`
   position: absolute;
   inset: 0;
-  opacity: 0.7;
+  opacity: 0.5;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
-  background-size: 90px 90px;
-  background-position: center center;
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.13) 0,
+      rgba(255, 255, 255, 0.13) 1px,
+      transparent 1px,
+      transparent 100px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.13) 0,
+      rgba(255, 255, 255, 0.13) 1px,
+      transparent 1px,
+      transparent 100px
+    );
+  background-position: 0 0;
 `;
 
 const GridLayerFine = styled.div`
   position: absolute;
   inset: 0;
-  opacity: 1;
+  opacity: 0.5;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.05) 0.5px, transparent 0.5px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0.5px, transparent 0.5px);
-  background-size: 10px 10px;
-  background-position: center center;
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 255, 255, 0.06) 0,
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px,
+      transparent 10px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.06) 0,
+      rgba(255, 255, 255, 0.06) 1px,
+      transparent 1px,
+      transparent 10px
+    );
+  background-position: 0 0;
 `;
 
 const CenterBloom = styled.div`
   position: absolute;
   inset: 0;
-  background: radial-gradient(
-    circle at 50% 50%,
-    rgba(255, 255, 255, 0.035) 0%,
-    rgba(255, 255, 255, 0.014) 10%,
-    transparent 24%
-  );
+  background:
+    radial-gradient(
+      circle at 50% 50%,
+      rgba(255, 255, 255, 0.018) 0%,
+      rgba(255, 255, 255, 0.008) 10%,
+      transparent 24%
+    ),
+    radial-gradient(
+      circle at 56% 44%,
+      rgba(242, 72, 34, 0.08) 0%,
+      transparent 22%
+    ),
+    radial-gradient(
+      circle at 44% 56%,
+      rgba(0, 112, 243, 0.07) 0%,
+      transparent 22%
+    );
   mix-blend-mode: screen;
+`;
+
+const Vignette = styled.div`
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at center,
+    transparent 0%,
+    transparent 20%,
+    rgba(0, 0, 0, 0.16) 42%,
+    rgba(0, 0, 0, 0.46) 72%,
+    rgba(0, 0, 0, 0.88) 100%
+  );
 `;
 
 const NoiseLayer = styled.div`
@@ -230,19 +290,6 @@ const NoiseLayer = styled.div`
   );
   background-size: 4px 4px;
   mix-blend-mode: soft-light;
-`;
-
-const Vignette = styled.div`
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle at center,
-    transparent 0%,
-    transparent 18%,
-    rgba(0, 0, 0, 0.18) 38%,
-    rgba(0, 0, 0, 0.52) 68%,
-    rgba(0, 0, 0, 0.9) 100%
-  );
 `;
 
 const Content = styled.div`
@@ -277,6 +324,10 @@ const Wrapper = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
+
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+  animation: ${riseFadeIn} 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 `;
 
 const CardTitle = styled.h1`
@@ -467,15 +518,32 @@ const DotsFixed = styled.span`
   white-space: pre;
 `;
 
+const riseFadeInCentered = keyframes`
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 28px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+`;
+
 const Copyright = styled.p`
   position: absolute;
   bottom: 16px;
   left: 50%;
-  transform: translateX(-50%);
   margin: 0;
-  font-size: 7px;
+  font-size: 0.5rem;
   color: #ffffff6e;
   z-index: 3;
+  pointer-events: none;
+  white-space: nowrap;
+
+  opacity: 0;
+  transform: translate(-50%, 28px);
+  animation: ${riseFadeInCentered} 700ms cubic-bezier(0.22, 1, 0.36, 1) 90ms
+    forwards;
 `;
 
 /* ---------------- Components ---------------- */
@@ -679,7 +747,10 @@ export const SplashLogin: FC<LoginProps> = ({ onLogin }) => {
           <LoginForm onLogin={onLogin} />
         )}
       </Content>
-      <Copyright>&#169; 2026 MIRA Space Inc. All rights reserved.</Copyright>
+
+      {!showSplash && (
+        <Copyright>&#169; 2026 MIRA Space Inc. All rights reserved.</Copyright>
+      )}
     </FullScreen>
   );
 };
