@@ -108,6 +108,9 @@ interface RawData {
   gx: string;
   gy: string;
   gz: string;
+  roll?: string;
+  pitch?: string;
+  yaw?: string;
   mx: string;
   my: string;
   mz: string;
@@ -123,6 +126,15 @@ interface RPY {
   roll: number;
   pitch: number;
   yaw: number;
+}
+interface HealthData {
+  wifi_status?: string;
+  wifi_connected?: boolean;
+  ip?: string;
+  capture_tokens?: number;
+  telemetry_age_ms?: number;
+  last_satellite_message?: string;
+  last_telemetry_size?: number;
 }
 
 // let prevRoll = 0,
@@ -701,27 +713,6 @@ const CardTitle = styled.h3`
   color: var(--muted);
 `;
 
-const SectionSplit = styled.div`
-  display: grid;
-  gap: 14px;
-  grid-template-columns: 340px 1fr;
-  align-items: center;
-
-  @media (max-width: 900px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
-const WideSplit = styled.div`
-  display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr;
-  gap: 14px;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
 const Row3 = styled.div`
   display: grid;
   gap: 12px;
@@ -737,17 +728,6 @@ const PanelInset = styled.div`
   border-radius: 20px;
 `;
 
-const MediaFrame = styled(PanelInset)`
-  overflow: hidden;
-`;
-
-const CanvasFrame = styled(MediaFrame)`
-  width: 100%;
-  max-width: 340px;
-  height: 228px;
-  margin: 0 auto;
-`;
-
 const DataPanel = styled(PanelInset)`
   padding: 14px;
 `;
@@ -755,17 +735,6 @@ const DataPanel = styled(PanelInset)`
 const TerminalBlock = styled(PanelInset)`
   padding: 12px 14px;
   border-radius: 18px;
-`;
-
-const Divider = styled.div`
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.08) 10%,
-    rgba(255, 255, 255, 0.08) 90%,
-    transparent 100%
-  );
 `;
 
 const Button = styled.button<{ tone?: "primary" | "ghost" }>`
@@ -1233,6 +1202,10 @@ const joinCSV = (arr: (string | number)[][]) =>
     )
     .join("\n");
 const pad2 = (n: number) => String(n).padStart(2, "0");
+const monoRows = (rows: [string, string][]) => {
+  const maxLabel = Math.max(...rows.map(([label]) => label.length));
+  return rows.map(([label, val]) => `${label.padEnd(maxLabel)} : ${val}`).join("\n");
+};
 
 type AbsoluteAttitude = { roll: number; pitch: number; yaw: number };
 
@@ -1241,42 +1214,37 @@ const clamp = (v: number, min: number, max: number) =>
 
 const normalize180 = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
 
-function lerpScalar(prev: number, next: number, alpha: number, dead = 0) {
-  const delta = next - prev;
-  if (Math.abs(delta) < dead) return prev;
-  return prev + delta * alpha;
-}
-
 function lerpAngle(prev: number, next: number, alpha: number, dead = 0) {
   const delta = normalize180(next - prev);
   if (Math.abs(delta) < dead) return prev;
   return normalize180(prev + delta * alpha);
 }
 
-function computeAbsoluteAttitude(
+function computeAccelAttitude(
   ax: number,
   ay: number,
   az: number,
-  mx: number,
-  my: number,
-  mz: number,
 ): AbsoluteAttitude {
   const roll = Math.atan2(ay, az) * (180 / Math.PI);
   const pitch = Math.atan2(-ax, Math.hypot(ay, az)) * (180 / Math.PI);
+  return { roll, pitch, yaw: 0 };
+}
 
-  const rollRad = (roll * Math.PI) / 180;
-  const pitchRad = (pitch * Math.PI) / 180;
+function stabilizeVisualAngle(
+  raw: number,
+  options?: { deadband?: number; residueScale?: number; snapWindow?: number },
+) {
+  const deadband = options?.deadband ?? 1.2;
+  const residueScale = options?.residueScale ?? 0.18;
+  const snapWindow = options?.snapWindow ?? 0.35;
 
-  const Xh = mx * Math.cos(pitchRad) + mz * Math.sin(pitchRad);
-  const Yh =
-    mx * Math.sin(rollRad) * Math.sin(pitchRad) +
-    my * Math.cos(rollRad) -
-    mz * Math.sin(rollRad) * Math.cos(pitchRad);
+  if (Math.abs(raw) < deadband) return 0;
 
-  let yaw = Math.atan2(Yh, Xh) * (180 / Math.PI);
-  if (yaw < 0) yaw += 360;
+  const base = Math.trunc(raw);
+  const fraction = raw - base;
 
-  return { roll, pitch, yaw };
+  if (Math.abs(fraction) < snapWindow) return base;
+  return base + fraction * residueScale;
 }
 
 /* ===== Component ===== */
@@ -1307,7 +1275,13 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const smoothRollRef = useRef(0);
   const smoothPitchRef = useRef(0);
   const smoothYawRef = useRef(0);
+  const attitudeEstimateRef = useRef<AbsoluteAttitude>({ roll: 0, pitch: 0, yaw: 0 });
   const [data, setData] = useState<RawData | null>(null);
+  const [health, setHealth] = useState<HealthData | null>(null);
+  const [cmdInput, setCmdInput] = useState("");
+  const [captureBusy, setCaptureBusy] = useState(false);
+  const [rtcBusy, setRtcBusy] = useState(false);
+  const [cmdBusy, setCmdBusy] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
   const [, setRpyHistory] = useState<RPY[]>([]);
   const [imageSrc, setImageSrc] = useState("");
@@ -1368,6 +1342,24 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const isMaster = isMasterEnvMatch || masterFromQuery || masterFromStorage;
 
   const utc = useUTCClock();
+  const captureTokens = health?.capture_tokens ?? 0;
+  const telemetryAgeMs = health?.telemetry_age_ms ?? -1;
+  const telemetryFresh = telemetryAgeMs >= 0 && telemetryAgeMs < 3000;
+  const visualRoll = stabilizeVisualAngle(smoothRollRef.current, {
+    deadband: 0.65,
+    residueScale: 0.24,
+    snapWindow: 0.18,
+  });
+  const visualPitch = stabilizeVisualAngle(smoothPitchRef.current, {
+    deadband: 0.65,
+    residueScale: 0.24,
+    snapWindow: 0.18,
+  });
+  const visualYaw = stabilizeVisualAngle(smoothYawRef.current, {
+    deadband: 1.6,
+    residueScale: 0.16,
+    snapWindow: 0.3,
+  });
   const linkTone: "ok" | "warn" | "danger" = connected
     ? "ok"
     : connectError
@@ -1393,6 +1385,9 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
           gx: "0",
           gy: "0",
           gz: "0",
+          roll: "0",
+          pitch: "0",
+          yaw: "0",
           mx: "0",
           my: "0",
           mz: "0",
@@ -1431,6 +1426,25 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     });
   };
 
+  const proxyAction = async (
+    path: string,
+    options?: { method?: "GET" | "POST"; query?: Record<string, string | number> },
+  ) => {
+    if (isMaster) return new Response("", { status: 200 });
+
+    const params = new URLSearchParams();
+    if (options?.query) {
+      Object.entries(options.query).forEach(([k, v]) => params.set(k, String(v)));
+    }
+
+    const url = `${apiBase}/${path}${params.size ? `?${params.toString()}` : ""}`;
+    return fetch(url, {
+      method: options?.method ?? "GET",
+      headers: { Authorization: "Basic " + btoa(`${user}:${pass}`) },
+      cache: "no-store",
+    });
+  };
+
   // battery/light derive when data changes
   useEffect(() => {
     if (!data) return;
@@ -1450,6 +1464,26 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       setConnectError(false);
     }
   }, [isMaster]);
+
+  useEffect(() => {
+    let stopped = false;
+
+    const fetchHealth = async () => {
+      try {
+        const res = await proxyFetch("health", true);
+        if (!res.ok) return;
+        const json: HealthData = await res.json();
+        if (!stopped) setHealth(json);
+      } catch {}
+    };
+
+    fetchHealth();
+    const id = setInterval(fetchHealth, 1000);
+    return () => {
+      stopped = true;
+      clearInterval(id);
+    };
+  }, [apiBase, user, pass, isMaster]);
 
   /* --- Mission & Event Logs --- */
   const MISSION_MAX = 400;
@@ -1523,6 +1557,25 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
         const res = await proxyFetch("data", true);
         if (!stopped && res.ok) {
           const json: RawData = await res.json();
+          const hasTelemetryFrame = [
+            json.year,
+            json.month,
+            json.day,
+            json.hour,
+            json.minute,
+            json.second,
+            json.ax,
+            json.ay,
+            json.az,
+            json.gx,
+            json.gy,
+            json.gz,
+          ].every((value) => typeof value === "string" && value.trim() !== "");
+
+          if (!hasTelemetryFrame) {
+            return;
+          }
+
           if (!connected && !isMaster) {
             setConnected(true);
           }
@@ -1530,50 +1583,61 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
 
           const now = Date.now();
 
-          let ax = +json.ax,
+          const ax = +json.ax,
             ay = +json.ay,
             az = +json.az;
-          let gx = +json.gx,
+          const gx = +json.gx,
             gy = +json.gy,
             gz = +json.gz;
-          let mx = +json.mx,
+          const mx = +json.mx,
             my = +json.my,
             mz = +json.mz;
+          const mcuRoll = Number(json.roll);
+          const mcuPitch = Number(json.pitch);
+          const mcuYaw = Number(json.yaw);
 
-          const absAtt = computeAbsoluteAttitude(ax, ay, az, mx, my, mz);
+          const hasMcuAttitude =
+            Number.isFinite(mcuRoll) &&
+            Number.isFinite(mcuPitch) &&
+            Number.isFinite(mcuYaw);
+
+          const absAtt = hasMcuAttitude
+            ? { roll: mcuRoll, pitch: mcuPitch, yaw: mcuYaw }
+            : computeAccelAttitude(ax, ay, az);
+
           lastAbsoluteAttitudeRef.current = absAtt;
 
-          const relRoll = normalize180(
-            absAtt.roll - attitudeZeroRef.current.roll,
-          );
-          const relPitch = normalize180(
-            absAtt.pitch - attitudeZeroRef.current.pitch,
-          );
+          const relRoll = normalize180(absAtt.roll - attitudeZeroRef.current.roll);
+          const relPitch = normalize180(absAtt.pitch - attitudeZeroRef.current.pitch);
           const relYaw = normalize180(absAtt.yaw - attitudeZeroRef.current.yaw);
 
-          const gyroMotion = Math.hypot(gx, gy, gz);
-          const accNorm = Math.hypot(ax, ay, az);
-          const stationary = gyroMotion < 1.2 && Math.abs(accNorm - 1) < 0.08;
+          const visualDelta = Math.max(
+            Math.abs(normalize180(relRoll - smoothRollRef.current)),
+            Math.abs(normalize180(relPitch - smoothPitchRef.current)),
+            Math.abs(normalize180(relYaw - smoothYawRef.current)),
+          );
+          const visualFollowAlpha = clamp(0.38 + (visualDelta / 24) * 0.48, 0.38, 0.94);
+          const yawFollowAlpha = clamp(0.34 + (visualDelta / 24) * 0.34, 0.34, 0.82);
 
-          smoothRollRef.current = lerpScalar(
+          smoothRollRef.current = lerpAngle(
             smoothRollRef.current,
             relRoll,
-            stationary ? 0.1 : 0.24,
-            stationary ? 0.15 : 0.03,
+            visualFollowAlpha,
+            0.03,
           );
 
-          smoothPitchRef.current = lerpScalar(
+          smoothPitchRef.current = lerpAngle(
             smoothPitchRef.current,
             relPitch,
-            stationary ? 0.1 : 0.24,
-            stationary ? 0.15 : 0.03,
+            visualFollowAlpha,
+            0.03,
           );
 
           smoothYawRef.current = lerpAngle(
             smoothYawRef.current,
             relYaw,
-            stationary ? 0.08 : 0.18,
-            stationary ? 0.9 : 0.15,
+            yawFollowAlpha,
+            0.04,
           );
 
           setAltitudeMeters(+json.altitude || 0);
@@ -1656,7 +1720,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       } catch {}
     };
     fetchData();
-    const id = setInterval(fetchData, 300);
+    const id = setInterval(fetchData, 100);
     return () => {
       stopped = true;
       clearInterval(id);
@@ -1678,12 +1742,53 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     }
   };
   const capture = async () => {
-    const res = await proxyFetch("capture");
-    if (res.ok) {
-      const blob = await res.blob();
-      setImageSrc(URL.createObjectURL(blob));
-      pushEvent("CAM", "Capture success");
-    } else pushEvent("CAM", "Capture failed");
+    if (captureBusy || captureTokens <= 0) {
+      pushEvent("CAM", captureTokens <= 0 ? "No capture tokens" : "Capture busy");
+      return;
+    }
+
+    setCaptureBusy(true);
+    try {
+      const res = await proxyFetch("capture");
+      if (res.ok) {
+        const blob = await res.blob();
+        setImageSrc(URL.createObjectURL(blob));
+        pushEvent("CAM", "Capture success");
+      } else pushEvent("CAM", `Capture failed (${res.status})`);
+    } finally {
+      setCaptureBusy(false);
+    }
+  };
+
+  const resetRtcToLocalNow = async () => {
+    if (rtcBusy) return;
+    setRtcBusy(true);
+    try {
+      const now = new Date();
+      const ts = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}T${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+      const res = await proxyAction("rtc_reset", { method: "POST", query: { ts } });
+      pushEvent("RTC", res.ok ? "RTC reset requested" : `RTC reset failed (${res.status})`);
+    } finally {
+      setRtcBusy(false);
+    }
+  };
+
+  const grantTokens = async (count: number) => {
+    const res = await proxyAction("token_grant", { method: "POST", query: { count } });
+    pushEvent("TOKEN", res.ok ? `Granted ${count} tokens` : `Grant failed (${res.status})`);
+  };
+
+  const sendCmd = async () => {
+    const cmd = cmdInput.trim();
+    if (!cmd || cmdBusy) return;
+    setCmdBusy(true);
+    try {
+      const res = await proxyAction("cmd", { method: "POST", query: { cmd } });
+      pushEvent("CMD", res.ok ? cmd : `Failed: ${cmd}`);
+      if (res.ok) setCmdInput("");
+    } finally {
+      setCmdBusy(false);
+    }
   };
 
   const resetAttitudeZero = () => {
@@ -1691,6 +1796,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     smoothRollRef.current = 0;
     smoothPitchRef.current = 0;
     smoothYawRef.current = 0;
+    attitudeEstimateRef.current = { ...lastAbsoluteAttitudeRef.current };
 
     setData((prev) => (prev ? { ...prev } : prev));
     pushEvent("ATT", "Attitude zero reset");
@@ -1773,10 +1879,11 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       if (e.key.toLowerCase() === "d") downloadMissionCSV();
       if (e.key.toLowerCase() === "e") downloadEventCSV();
       if (e.key.toLowerCase() === "r") resetAttitudeZero();
+      if (e.key.toLowerCase() === "t") resetRtcToLocalNow();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [ledOn, unoLedOn]);
+  }, [ledOn, unoLedOn, captureTokens, captureBusy, rtcBusy, cmdBusy, cmdInput]);
 
   const displayDateTime = useMemo(() => {
     if (!data) return "";
@@ -1810,6 +1917,39 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     altitude: d.altitude,
     humidity: d.humidity,
   }));
+  const latestTelemetryRows = useMemo<[string, string][]>(() => {
+    if (!data) {
+      return [
+        ["RTC", "--"],
+        ["Accel", "--"],
+        ["Gyro", "--"],
+        ["Mag", "--"],
+        ["BME", "--"],
+        ["ADC", "--"],
+      ];
+    }
+
+    return [
+      ["RTC", `${data.year}-${data.month}-${data.day} ${data.hour}:${data.minute}:${data.second}`],
+      ["Accel", `x ${(+data.ax).toFixed(3)}  y ${(+data.ay).toFixed(3)}  z ${(+data.az).toFixed(3)}`],
+      ["Gyro", `x ${(+data.gx).toFixed(3)}  y ${(+data.gy).toFixed(3)}  z ${(+data.gz).toFixed(3)}`],
+      ["Mag", `x ${(+data.mx).toFixed(3)}  y ${(+data.my).toFixed(3)}  z ${(+data.mz).toFixed(3)}`],
+      ["BME", `${(+data.temp).toFixed(1)} C / ${(+data.pressure).toFixed(1)} hPa / ${(+data.altitude).toFixed(1)} m / ${(+data.humidity).toFixed(1)} %`],
+      ["ADC", `batt ${data.battRaw} / light ${data.lightRaw}`],
+    ];
+  }, [data]);
+  const systemRows = useMemo<[string, string][]>(() => {
+    return [
+      ["Link", connected ? "LOCKED" : connectError ? "FAIL" : "SEARCH"],
+      ["WiFi", health?.wifi_status || "--"],
+      ["WiFi IP", health?.ip || "--"],
+      ["Telemetry", telemetryFresh ? "LIVE" : "STALE"],
+      ["Telemetry Age", telemetryAgeMs < 0 ? "--" : `${telemetryAgeMs} ms`],
+      ["Capture Tokens", String(captureTokens)],
+      ["Last Message", health?.last_satellite_message || "--"],
+      ["Payload Bytes", health?.last_telemetry_size != null ? String(health.last_telemetry_size) : "--"],
+    ];
+  }, [captureTokens, connectError, connected, health, telemetryAgeMs, telemetryFresh]);
 
   const { percent, daysLeft } = useMemo(() => {
     const now = new Date();
@@ -1854,20 +1994,20 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                   ? "LINK: FAIL"
                   : "LINK: SEARCH"}
           </Pill>
-          <Pill tone="ok">
-            <FiActivity /> IMU OK
+          <Pill tone={telemetryFresh ? "ok" : "warn"}>
+            <FiActivity /> {telemetryFresh ? "TELEM LIVE" : "TELEM STALE"}
           </Pill>
           <Pill tone="ok">
-            <FiCloud /> BME OK
+            <FiCloud /> BME FILTERED
           </Pill>
           <Pill tone="ok">
-            <FiCpu /> MPU OK
+            <FiCpu /> IMU ONLY ATTITUDE
           </Pill>
           <Pill tone="accent">
             <FiAward /> SAT: {user}
           </Pill>
           <Pill tone="accent" fixedW={240}>
-            <FiClock /> RTC : {utc}
+            <FiClock /> RTC : {displayDateTime || utc}
           </Pill>
         </StatusBar>
       </Header>
@@ -1948,8 +2088,53 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               <Kbd>U</Kbd>
             </Button>
             <Button onClick={capture}>
-              <FiCamera /> Capture <Kbd>C</Kbd>
+              <FiCamera /> Capture {captureTokens > 0 ? `(${captureTokens})` : "(Locked)"} <Kbd>C</Kbd>
             </Button>
+            <Button onClick={resetRtcToLocalNow}>
+              <FiClock /> RTC Reset Local <Kbd>T</Kbd>
+            </Button>
+            <Button onClick={() => grantTokens(10)}>
+              <FiAward /> Grant 10 Tokens
+            </Button>
+          </div>
+
+          <div
+            style={{
+              padding: "10px 12px",
+              borderRadius: 14,
+              border: "1px solid rgba(255,255,255,.08)",
+              background: "rgba(255,255,255,.03)",
+              display: "grid",
+              gap: 8,
+            }}
+          >
+            <div style={{ fontSize: 11, color: "var(--muted)", letterSpacing: ".08em", textTransform: "uppercase" }}>
+              Satellite Command
+            </div>
+            <input
+              value={cmdInput}
+              onChange={(e) => setCmdInput(e.target.value)}
+              placeholder="GRANT_TOKENS 10 / RTC_SET 2026-04-13T20:30:00"
+              style={{
+                width: "100%",
+                borderRadius: 12,
+                border: "1px solid rgba(255,255,255,.1)",
+                background: "rgba(5,8,12,.65)",
+                color: "var(--text)",
+                padding: "10px 12px",
+                outline: "none",
+                fontSize: 12,
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") void sendCmd();
+              }}
+            />
+            <Button onClick={sendCmd}>
+              <FiActivity /> Send CMD
+            </Button>
+            <div style={{ fontSize: 11, color: "var(--muted)" }}>
+              Tokens: {captureTokens} · Telemetry age: {telemetryAgeMs < 0 ? "--" : `${telemetryAgeMs} ms`}
+            </div>
           </div>
 
           <div
@@ -1992,9 +2177,9 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                     <ambientLight intensity={0.6} />
                     <directionalLight position={[5, 5, 5]} intensity={1} />
                     <OrientationCube
-                      roll={smoothRollRef.current}
-                      pitch={smoothPitchRef.current}
-                      yaw={smoothYawRef.current}
+                      roll={visualRoll}
+                      pitch={visualPitch}
+                      yaw={visualYaw}
                       espLed={ledOn}
                       unoLed={unoLedOn}
                     />
@@ -2002,8 +2187,8 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                 </CubePanel>
 
                 <HorizonIndicator
-                  roll={smoothRollRef.current}
-                  pitch={smoothPitchRef.current}
+                  roll={visualRoll}
+                  pitch={visualPitch}
                 />
               </AttitudeGrid>
 
@@ -2012,17 +2197,17 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                   <MiniMetric
                     icon={<FiActivity />}
                     label="Roll"
-                    value={`${smoothRollRef.current.toFixed(1)}°`}
+                    value={`${visualRoll.toFixed(1)}°`}
                   />
                   <MiniMetric
                     icon={<FiActivity />}
                     label="Pitch"
-                    value={`${smoothPitchRef.current.toFixed(1)}°`}
+                    value={`${visualPitch.toFixed(1)}°`}
                   />
                   <MiniMetric
                     icon={<FiActivity />}
                     label="Yaw"
-                    value={`${smoothYawRef.current.toFixed(1)}°`}
+                    value={`${visualYaw.toFixed(1)}°`}
                   />
                 </Row3>
 
@@ -2100,7 +2285,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
             </Card>
 
             <Card span={2}>
-              <CardTitle>Optical / ESP32-CAM & Telemetry</CardTitle>
+              <CardTitle>Optical / ESP32-CAM & Telemetry Control</CardTitle>
               <div
                 style={{
                   display: "grid",
@@ -2126,6 +2311,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                       width: "100%",
                       height: "100%",
                       objectFit: "cover",
+                      transform: imageSrc ? "rotate(180deg)" : "none",
                     }}
                   />
                 </div>
@@ -2184,16 +2370,15 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                         "Average Humidity",
                         data ? `${(+data.humidity).toFixed(1)} %` : "--",
                       ],
+                      [
+                        "Battery ADC",
+                        data ? data.battRaw : "--",
+                      ],
+                      [
+                        "Light ADC",
+                        data ? data.lightRaw : "--",
+                      ],
                     ];
-
-                    const maxLabel = Math.max(
-                      ...rows.map(([label]) => label.length),
-                    );
-                    const text = rows
-                      .map(
-                        ([label, val]) => `${label.padEnd(maxLabel)} : ${val}`,
-                      )
-                      .join("\n");
 
                     return (
                       <pre
@@ -2205,7 +2390,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                             "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
                         }}
                       >
-                        {text}
+                        {monoRows(rows)}
                       </pre>
                     );
                   })()}
@@ -2223,6 +2408,19 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                   <div style={{ marginTop: 4, fontSize: 12, color: "#fff" }}>
                     {displayDateTime || "--"}
                   </div>
+                  <pre
+                    style={{
+                      margin: "8px 0 0",
+                      fontSize: 11.5,
+                      lineHeight: 1.45,
+                      color: "var(--muted)",
+                      whiteSpace: "pre-wrap",
+                      fontFamily:
+                        "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
+                    }}
+                  >
+                    {monoRows(systemRows)}
+                  </pre>
                 </div>
               </div>
             </Card>
@@ -2281,6 +2479,38 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                   ["humidity", "#8afc7c", "Humidity (%)"],
                 ]}
               />
+            </Card>
+            <Card span={2}>
+              <CardTitle>Latest Telemetry Snapshot</CardTitle>
+              <TerminalBlock
+                style={{
+                  maxHeight: 220,
+                  overflow: "auto",
+                  fontFamily:
+                    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
+                  fontSize: 12,
+                  lineHeight: 1.55,
+                  whiteSpace: "pre-wrap",
+                }}
+              >
+                {monoRows(latestTelemetryRows)}
+              </TerminalBlock>
+            </Card>
+            <Card>
+              <CardTitle>Link / Device Status</CardTitle>
+              <TerminalBlock
+                style={{
+                  maxHeight: 220,
+                  overflow: "auto",
+                  fontFamily:
+                    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
+                  fontSize: 12,
+                  lineHeight: 1.55,
+                  whiteSpace: "pre-wrap",
+                }}
+              >
+                {monoRows(systemRows)}
+              </TerminalBlock>
             </Card>
           </Grid>
         )}
