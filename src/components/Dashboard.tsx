@@ -511,7 +511,7 @@ const Pill = styled.div<{
   border-radius: 999px;
   white-space: nowrap;
   width: ${({ fixedW }) => (fixedW ? `${fixedW}px` : "auto")};
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: ${({ tone }) =>
@@ -538,16 +538,10 @@ const Pill = styled.div<{
 
 const Sidebar = styled.aside`
   grid-row: 2;
-  /* background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.05),
-      rgba(255, 255, 255, 0.015)
-    ),
-    rgba(12, 16, 22, 0.36); */
-  /* border-right: 1px solid rgba(255, 255, 255, 0.08); */
-  backdrop-filter: blur(16px) saturate(130%);
-  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  background: transparent;
+  border-right: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -879,6 +873,47 @@ const LightBarInner = styled.div<{ pct: number }>`
     rgba(199, 223, 255, 0.95) 55%,
     rgba(255, 255, 255, 1) 100%
   );
+`;
+
+const TokenHud = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: rgba(6, 8, 12, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px) saturate(130%);
+  -webkit-backdrop-filter: blur(12px) saturate(130%);
+`;
+
+const TokenHudLabel = styled.span`
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+`;
+
+const TokenHudSlots = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+`;
+
+const TokenHudSlot = styled.span<{ $filled: boolean }>`
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: ${({ $filled }) =>
+    $filled
+      ? "linear-gradient(180deg, #fff77a 0%, #63e0ff 100%)"
+      : "rgba(255,255,255,0.08)"};
+  border: 1px solid
+    ${({ $filled }) =>
+      $filled ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.06)"};
+  box-shadow: ${({ $filled }) =>
+    $filled ? "0 0 10px rgba(99,224,255,0.22)" : "none"};
+  opacity: ${({ $filled }) => ($filled ? 1 : 0.55)};
 `;
 
 const GhostPanel = styled.div`
@@ -1422,7 +1457,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const isMaster = isMasterEnvMatch || masterFromQuery || masterFromStorage;
 
   const utc = useUTCClock();
-  const captureTokens = health?.capture_tokens ?? 0;
+  const captureTokens = Math.max(0, Math.min(10, health?.capture_tokens ?? 0));
   const telemetryAgeMs = health?.telemetry_age_ms ?? -1;
   const telemetryFresh = telemetryAgeMs >= 0 && telemetryAgeMs < 3000;
   const visualRoll = stabilizeVisualAngle(smoothRollRef.current, {
@@ -1914,13 +1949,19 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   };
 
   const grantTokens = async (count: number) => {
+    const remaining = Math.max(0, 10 - captureTokens);
+    const grantCount = Math.min(count, remaining);
+    if (grantCount <= 0) {
+      pushEvent("TOKEN", "Capture tokens already full");
+      return;
+    }
     const res = await proxyAction("token_grant", {
       method: "POST",
-      query: { count },
+      query: { count: grantCount },
     });
     pushEvent(
       "TOKEN",
-      res.ok ? `Granted ${count} tokens` : `Grant failed (${res.status})`,
+      res.ok ? `Granted ${grantCount} tokens` : `Grant failed (${res.status})`,
     );
   };
 
@@ -2245,6 +2286,14 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     if (tag === "EXPORT") return "#ff7d7d";
     return "#d7e7ff";
   };
+  const powerState =
+    battPct >= 85
+      ? "FULL BUS"
+      : battPct >= 55
+        ? "NOMINAL"
+        : battPct >= 25
+          ? "CONSERVE"
+          : "LOW POWER";
 
   return (
     <AppShell>
@@ -2431,14 +2480,36 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
 
               <OverviewMediaGrid>
                 <Card>
-                  <CardTitle>Optical Feed</CardTitle>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      marginBottom: 10,
+                    }}
+                  >
+                    <CardTitle style={{ margin: 0 }}>Optical Feed</CardTitle>
+                    <TokenHud>
+                      <TokenHudLabel>TOKENS :</TokenHudLabel>
+                      <TokenHudSlots>
+                        {Array.from({ length: 10 }, (_, idx) => (
+                          <TokenHudSlot
+                            key={idx}
+                            $filled={idx < captureTokens}
+                            title={idx < captureTokens ? "charged" : "spent"}
+                          />
+                        ))}
+                      </TokenHudSlots>
+                    </TokenHud>
+                  </div>
                   <div
                     style={{
                       borderRadius: 14,
                       overflow: "hidden",
                       background: "rgba(0,0,0,0.22)",
                       border: "1px solid rgba(255,255,255,.07)",
-                      height: 250,
+                      height: 258,
                       backdropFilter: "blur(10px)",
                       WebkitBackdropFilter: "blur(10px)",
                     }}
@@ -2457,7 +2528,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                 </Card>
 
                 <Card>
-                  <CardTitle>Power / Battery</CardTitle>
+                  <CardTitle>Power / EPS Status</CardTitle>
                   <div
                     style={{
                       display: "grid",
@@ -2474,19 +2545,17 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                         </RingText>
                       </Ring>
                     </RingWrap>
+
                     <div style={{ display: "grid", gap: 8 }}>
                       <Metric
                         label="Bus Voltage"
                         value={`${volt.toFixed(2)} V`}
                       />
-                      <Metric
-                        label="State of Charge"
-                        value={`${battPct.toFixed(0)} %`}
-                      />
+                      <Metric label="Charge State" value={powerState} />
                     </div>
                   </div>
 
-                  <div style={{ marginTop: 18 }}>
+                  <div style={{ marginTop: 14 }}>
                     <div
                       style={{
                         fontSize: 11.5,
@@ -2495,7 +2564,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                         marginBottom: 8,
                       }}
                     >
-                      CDS Sensor
+                      CDS Sensor / Light Bus
                     </div>
                     <LightRow>
                       <span style={{ textAlign: "center" }}>
