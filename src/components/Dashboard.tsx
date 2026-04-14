@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, useMemo } from "react";
-import type { FC } from "react";
+import type { FC, ReactNode } from "react";
 import Logo from "../assets/MIRA symbol W.png";
 import MiraLogo from "../assets/mira-launchpad.png";
 import MiraPIC from "../assets/mira-pic.png";
@@ -135,6 +135,8 @@ interface HealthData {
   telemetry_age_ms?: number;
   last_satellite_message?: string;
   last_telemetry_size?: number;
+  device_id?: string;
+  cfg_device_id?: string;
 }
 
 // let prevRoll = 0,
@@ -183,7 +185,7 @@ const glass = css`
   background:
     linear-gradient(
       180deg,
-      rgba(255, 255, 255, 0.11) 0%,
+      rgba(139, 139, 139, 0.065) 0%,
       rgba(255, 255, 255, 0.045) 100%
     ),
     linear-gradient(
@@ -536,21 +538,21 @@ const Pill = styled.div<{
 
 const Sidebar = styled.aside`
   grid-row: 2;
-  background:
+  /* background:
     linear-gradient(
       180deg,
       rgba(255, 255, 255, 0.05),
       rgba(255, 255, 255, 0.015)
     ),
-    rgba(12, 16, 22, 0.36);
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+    rgba(12, 16, 22, 0.36); */
+  /* border-right: 1px solid rgba(255, 255, 255, 0.08); */
   backdrop-filter: blur(16px) saturate(130%);
   -webkit-backdrop-filter: blur(16px) saturate(130%);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   align-items: center;
-  padding: 12px 10px;
+  padding: 30px 10px 12px;
   min-height: 0;
   overflow: auto;
 
@@ -564,18 +566,20 @@ const SideTop = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
 `;
 
 const MissionLogoWrap = styled.div`
   ${panelInset};
-  width: 90%;
+  width: 100%;
+  box-sizing: border-box;
   min-height: 92px;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 22px;
   padding: 8px;
-  margin: 0 auto;
+  margin: 0;
 
   img {
     width: 170px;
@@ -595,6 +599,7 @@ const Nav = styled.nav`
 const NavBtn = styled.button<{ active?: boolean }>`
   ${glass};
   width: 100%;
+  box-sizing: border-box;
   min-height: 46px;
   display: flex;
   align-items: center;
@@ -659,7 +664,7 @@ const Main = styled.main`
       transparent 30px
     ),
     transparent;
-  padding: 12px;
+  padding: 30px 12px 12px;
   min-height: 0;
   overflow: auto;
 
@@ -681,18 +686,18 @@ const Grid = styled.div`
 `;
 
 const Card = styled.section<{ span?: number }>`
-  background:
+  /* background:
     linear-gradient(
       180deg,
       rgba(255, 255, 255, 0.045),
       rgba(255, 255, 255, 0.012)
     ),
-    rgba(14, 18, 24, 0.28);
+    rgba(14, 18, 24, 0.28); */
   border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px) saturate(130%);
-  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  /* backdrop-filter: blur(16px) saturate(130%); */
+  /* -webkit-backdrop-filter: blur(16px) saturate(130%); */
   border-radius: 18px;
-  padding: 12px;
+  padding: 10px;
   position: relative;
   grid-column: span ${(p) => p.span || 1};
   box-shadow:
@@ -713,23 +718,9 @@ const CardTitle = styled.h3`
   color: var(--muted);
 `;
 
-const Row3 = styled.div`
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-
-  @media (max-width: 760px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
 const PanelInset = styled.div`
   ${panelInset};
   border-radius: 20px;
-`;
-
-const DataPanel = styled(PanelInset)`
-  padding: 14px;
 `;
 
 const TerminalBlock = styled(PanelInset)`
@@ -737,9 +728,13 @@ const TerminalBlock = styled(PanelInset)`
   border-radius: 18px;
 `;
 
-const Button = styled.button<{ tone?: "primary" | "ghost" }>`
+const Button = styled.button<{
+  tone?: "primary" | "ghost";
+  align?: "between" | "center";
+}>`
   ${glass};
   width: 100%;
+  box-sizing: border-box;
   min-height: 44px;
   padding: 0 14px;
   border-radius: 16px;
@@ -786,8 +781,10 @@ const Button = styled.button<{ tone?: "primary" | "ghost" }>`
 
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: ${({ align }) =>
+    align === "center" ? "center" : "space-between"};
   gap: 10px;
+  text-align: ${({ align }) => (align === "center" ? "center" : "left")};
 `;
 
 const Kbd = styled.kbd`
@@ -857,11 +854,6 @@ const RingText = styled.div`
   }
 `;
 
-const LightWrap = styled.div`
-  display: grid;
-  gap: 8px;
-`;
-
 const LightRow = styled.div`
   display: grid;
   grid-template-columns: 20px 1fr 44px;
@@ -908,36 +900,13 @@ const GhostPanel = styled.div`
     0 8px 24px rgba(0, 0, 0, 0.14);
 `;
 
-const AttitudeGrid = styled.div`
-  display: grid;
-  gap: 12px;
-  grid-template-columns: 86px minmax(220px, 320px) 1fr;
-  align-items: stretch;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
 const CubePanel = styled(GhostPanel)`
-  height: 228px;
+  height: 260px;
   padding: 6px;
 `;
 
-const AttitudeFooter = styled.div`
-  margin-top: 12px;
-  display: grid;
-  grid-template-columns: 1fr 220px;
-  gap: 12px;
-  align-items: end;
-
-  @media (max-width: 1100px) {
-    grid-template-columns: 1fr;
-  }
-`;
-
 const AltimeterShell = styled(GhostPanel)`
-  height: 228px;
+  height: 260px;
   padding: 10px 8px;
   display: grid;
   grid-template-rows: auto 1fr auto;
@@ -961,14 +930,28 @@ const AltimeterTrack = styled.div`
   overflow: hidden;
 `;
 
-const AltimeterFill = styled.div<{ $pct: number }>`
+const AltimeterCenterLine = styled.div`
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
-  height: ${(p) => p.$pct}%;
-  border-radius: inherit;
-  background: linear-gradient(180deg, #9ec8ff 0%, #63e0ff 45%, #fff77a 100%);
+  top: 50%;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.22);
+  transform: translateY(-50%);
+`;
+
+const AltimeterMarker = styled.div<{ $pct: number }>`
+  position: absolute;
+  left: 50%;
+  top: ${(p) => p.$pct}%;
+  width: 26px;
+  height: 8px;
+  border-radius: 999px;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(90deg, #fff77a 0%, #63e0ff 52%, #9ec8ff 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.12),
+    0 0 18px rgba(99, 224, 255, 0.28);
 `;
 
 const AltimeterReadout = styled.div`
@@ -979,15 +962,16 @@ const AltimeterReadout = styled.div`
 `;
 
 const HorizonShell = styled(GhostPanel)`
-  height: 228px;
-  padding: 12px;
+  height: 248px;
+  padding: 10px 12px 12px;
   display: grid;
-  place-items: center;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
 `;
 
 const HorizonCircle = styled.div`
   position: relative;
-  width: min(100%, 200px);
+  width: min(100%, 182px);
   aspect-ratio: 1 / 1;
   border-radius: 50%;
   overflow: hidden;
@@ -1082,16 +1066,47 @@ const HorizonCenter = styled.div`
   }
 `;
 
+const HorizonReadoutRow = styled.div`
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+`;
+
+const HorizonReadout = styled.div`
+  ${panelInset};
+  border-radius: 14px;
+  padding: 8px 10px;
+  display: flex;
+  gap: 4px;
+`;
+
+const HorizonReadoutLabel = styled.span`
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  text-transform: uppercase;
+`;
+
+const HorizonReadoutValue = styled.span`
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+`;
+
 /* ---------------- Side Widgets ---------------- */
 const YearCard = styled(PanelInset)`
-  padding: 12px;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 10px;
   border-radius: 20px;
 `;
 
 const YearRow = styled.div`
   display: flex;
   justify-content: space-between;
-  gap: 8px;
+  gap: 0px;
   font-size: 11.5px;
   color: var(--muted);
 `;
@@ -1121,6 +1136,10 @@ const ProgressFill = styled.div<{ pct: number }>`
 const MetricCard = styled(PanelInset)`
   padding: 14px;
   border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 `;
 
 const MetricHead = styled.div`
@@ -1129,7 +1148,7 @@ const MetricHead = styled.div`
   gap: 7px;
   color: var(--muted);
   font-size: 11.5px;
-  margin-bottom: 6px;
+  margin-bottom: 0;
 `;
 
 const MetricValue = styled.div`
@@ -1137,6 +1156,7 @@ const MetricValue = styled.div`
   line-height: 1;
   font-weight: 700;
   letter-spacing: -0.03em;
+  white-space: nowrap;
 `;
 
 const MetricRow = styled(PanelInset)`
@@ -1157,28 +1177,76 @@ const MetricRowValue = styled.span`
   font-weight: 700;
 `;
 
-const BlockTitle = styled.div`
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  color: var(--muted);
-  text-transform: uppercase;
-  margin-bottom: 8px;
-`;
-
-const Mono = styled.pre`
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--muted-strong);
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New",
-    monospace;
-`;
-
 const ChartFrame = styled(PanelInset)`
   height: 226px;
   padding: 8px 10px 2px;
   border-radius: 20px;
+`;
+
+const PageGrid = styled.div`
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+
+  @media (max-width: 1280px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const OverviewPrimary = styled.div`
+  display: grid;
+  gap: 14px;
+`;
+
+const OverviewHeroGrid = styled.div`
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(240px, 1fr) minmax(320px, 1.4fr) 88px;
+  align-items: stretch;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const OverviewMetricsRow = styled.div`
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 220px;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const OverviewMediaGrid = styled.div`
+  display: grid;
+  gap: 12px;
+  grid-template-columns: 1.35fr 0.85fr;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const OverviewStatusCard = styled(Card)`
+  padding: 14px;
+`;
+
+const CommandInput = styled.input`
+  width: 95%;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(5, 8, 12, 0.65);
+  color: var(--text);
+  padding: 10px 12px;
+  outline: none;
+  font-size: 12px;
+
+  &::placeholder {
+    color: rgba(154, 176, 194, 0.72);
+  }
 `;
 /* --- Utils --- */
 function useUTCClock() {
@@ -1187,7 +1255,13 @@ function useUTCClock() {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
-  return now.toISOString().replace("T", " ").replace("Z", " UTC");
+  const yyyy = now.getFullYear();
+  const mm = pad2(now.getMonth() + 1);
+  const dd = pad2(now.getDate());
+  const hour = now.getHours();
+  const ampm = hour >= 12 ? "PM" : "AM";
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${yyyy}.${mm}.${dd} - ${ampm} ${pad2(h12)}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
 }
 const joinCSV = (arr: (string | number)[][]) =>
   arr
@@ -1204,7 +1278,9 @@ const joinCSV = (arr: (string | number)[][]) =>
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const monoRows = (rows: [string, string][]) => {
   const maxLabel = Math.max(...rows.map(([label]) => label.length));
-  return rows.map(([label, val]) => `${label.padEnd(maxLabel)} : ${val}`).join("\n");
+  return rows
+    .map(([label, val]) => `${label.padEnd(maxLabel)} : ${val}`)
+    .join("\n");
 };
 
 type AbsoluteAttitude = { roll: number; pitch: number; yaw: number };
@@ -1275,7 +1351,11 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const smoothRollRef = useRef(0);
   const smoothPitchRef = useRef(0);
   const smoothYawRef = useRef(0);
-  const attitudeEstimateRef = useRef<AbsoluteAttitude>({ roll: 0, pitch: 0, yaw: 0 });
+  const attitudeEstimateRef = useRef<AbsoluteAttitude>({
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+  });
   const [data, setData] = useState<RawData | null>(null);
   const [health, setHealth] = useState<HealthData | null>(null);
   const [cmdInput, setCmdInput] = useState("");
@@ -1360,11 +1440,31 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     residueScale: 0.16,
     snapWindow: 0.3,
   });
-  const linkTone: "ok" | "warn" | "danger" = connected
-    ? "ok"
-    : connectError
-      ? "danger"
-      : "warn";
+  const deviceId =
+    health?.device_id?.trim() ||
+    health?.cfg_device_id?.trim() ||
+    String(ENV.VITE_CFG_DEVICE_ID ?? "").trim() ||
+    "MIRA-Launchpad";
+  const hasRtcData = Boolean(
+    data?.year &&
+    data?.month &&
+    data?.day &&
+    data?.hour &&
+    data?.minute &&
+    data?.second,
+  );
+  const hasImuData = Boolean(
+    data &&
+    [data.ax, data.ay, data.az, data.gx, data.gy, data.gz].every((v) =>
+      Number.isFinite(Number(v)),
+    ),
+  );
+  const hasBmeData = Boolean(
+    data &&
+    [data.temp, data.pressure, data.altitude, data.humidity].every((v) =>
+      Number.isFinite(Number(v)),
+    ),
+  );
 
   // proxy/stub
   const proxyFetch = async (path: string, timestamp = false) => {
@@ -1428,13 +1528,18 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
 
   const proxyAction = async (
     path: string,
-    options?: { method?: "GET" | "POST"; query?: Record<string, string | number> },
+    options?: {
+      method?: "GET" | "POST";
+      query?: Record<string, string | number>;
+    },
   ) => {
     if (isMaster) return new Response("", { status: 200 });
 
     const params = new URLSearchParams();
     if (options?.query) {
-      Object.entries(options.query).forEach(([k, v]) => params.set(k, String(v)));
+      Object.entries(options.query).forEach(([k, v]) =>
+        params.set(k, String(v)),
+      );
     }
 
     const url = `${apiBase}/${path}${params.size ? `?${params.toString()}` : ""}`;
@@ -1467,6 +1572,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
 
   useEffect(() => {
     let stopped = false;
+    let timer: number | null = null;
 
     const fetchHealth = async () => {
       try {
@@ -1477,11 +1583,17 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       } catch {}
     };
 
-    fetchHealth();
-    const id = setInterval(fetchHealth, 1000);
+    const loop = async () => {
+      await fetchHealth();
+      if (!stopped) {
+        timer = window.setTimeout(loop, 1000);
+      }
+    };
+
+    void loop();
     return () => {
       stopped = true;
-      clearInterval(id);
+      if (timer !== null) clearTimeout(timer);
     };
   }, [apiBase, user, pass, isMaster]);
 
@@ -1515,12 +1627,12 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       hostStr = u.host;
     } catch {}
     pushEvent("INFO", `IP=${hostStr}`);
-    pushEvent("INFO", `SAT=${user}`);
+    pushEvent("INFO", `SAT=${deviceId}`);
     pushEvent("IMU", "OK");
     pushEvent("BME", "OK");
     pushEvent("MPU", "OK");
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [apiBaseNorm, deviceId]);
 
   const addMissionLine = (nums: number[]) =>
     setMissionLines((ls) => {
@@ -1542,6 +1654,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   useEffect(() => {
     startTimeRef.current = Date.now();
     let stopped = false;
+    let timer: number | null = null;
     const fetchData = async () => {
       if (!isMaster) {
         if (
@@ -1607,8 +1720,12 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
 
           lastAbsoluteAttitudeRef.current = absAtt;
 
-          const relRoll = normalize180(absAtt.roll - attitudeZeroRef.current.roll);
-          const relPitch = normalize180(absAtt.pitch - attitudeZeroRef.current.pitch);
+          const relRoll = normalize180(
+            absAtt.roll - attitudeZeroRef.current.roll,
+          );
+          const relPitch = normalize180(
+            absAtt.pitch - attitudeZeroRef.current.pitch,
+          );
           const relYaw = normalize180(absAtt.yaw - attitudeZeroRef.current.yaw);
 
           const visualDelta = Math.max(
@@ -1616,8 +1733,16 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
             Math.abs(normalize180(relPitch - smoothPitchRef.current)),
             Math.abs(normalize180(relYaw - smoothYawRef.current)),
           );
-          const visualFollowAlpha = clamp(0.38 + (visualDelta / 24) * 0.48, 0.38, 0.94);
-          const yawFollowAlpha = clamp(0.34 + (visualDelta / 24) * 0.34, 0.34, 0.82);
+          const visualFollowAlpha = clamp(
+            0.38 + (visualDelta / 24) * 0.48,
+            0.38,
+            0.94,
+          );
+          const yawFollowAlpha = clamp(
+            0.34 + (visualDelta / 24) * 0.34,
+            0.34,
+            0.82,
+          );
 
           smoothRollRef.current = lerpAngle(
             smoothRollRef.current,
@@ -1719,11 +1844,17 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
         }
       } catch {}
     };
-    fetchData();
-    const id = setInterval(fetchData, 100);
+    const loop = async () => {
+      await fetchData();
+      if (!stopped) {
+        timer = window.setTimeout(loop, 120);
+      }
+    };
+
+    void loop();
     return () => {
       stopped = true;
-      clearInterval(id);
+      if (timer !== null) clearTimeout(timer);
     };
   }, [apiBase, connected, user, pass, connectError, isMaster]);
 
@@ -1743,7 +1874,10 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   };
   const capture = async () => {
     if (captureBusy || captureTokens <= 0) {
-      pushEvent("CAM", captureTokens <= 0 ? "No capture tokens" : "Capture busy");
+      pushEvent(
+        "CAM",
+        captureTokens <= 0 ? "No capture tokens" : "Capture busy",
+      );
       return;
     }
 
@@ -1766,16 +1900,28 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     try {
       const now = new Date();
       const ts = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}T${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
-      const res = await proxyAction("rtc_reset", { method: "POST", query: { ts } });
-      pushEvent("RTC", res.ok ? "RTC reset requested" : `RTC reset failed (${res.status})`);
+      const res = await proxyAction("rtc_reset", {
+        method: "POST",
+        query: { ts },
+      });
+      pushEvent(
+        "RTC",
+        res.ok ? "RTC reset requested" : `RTC reset failed (${res.status})`,
+      );
     } finally {
       setRtcBusy(false);
     }
   };
 
   const grantTokens = async (count: number) => {
-    const res = await proxyAction("token_grant", { method: "POST", query: { count } });
-    pushEvent("TOKEN", res.ok ? `Granted ${count} tokens` : `Grant failed (${res.status})`);
+    const res = await proxyAction("token_grant", {
+      method: "POST",
+      query: { count },
+    });
+    pushEvent(
+      "TOKEN",
+      res.ok ? `Granted ${count} tokens` : `Grant failed (${res.status})`,
+    );
   };
 
   const sendCmd = async () => {
@@ -1862,6 +2008,46 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     a.remove();
     pushEvent("EXPORT", "Event Log CSV");
   };
+  const downloadRotatedImage = async () => {
+    const source = imageSrc || MiraPIC;
+    try {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.decoding = "async";
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error("image-load-failed"));
+        img.src = source;
+      });
+
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth || img.width;
+      canvas.height = img.naturalHeight || img.height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("canvas-context-missing");
+
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(Math.PI);
+      ctx.drawImage(
+        img,
+        -canvas.width / 2,
+        -canvas.height / 2,
+        canvas.width,
+        canvas.height,
+      );
+
+      const dataUrl = canvas.toDataURL("image/png");
+      const a = document.createElement("a");
+      a.href = dataUrl;
+      a.download = `satellite_image_${ts()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      pushEvent("EXPORT", "Rotated image PNG");
+    } catch {
+      pushEvent("EXPORT", "Image export failed");
+    }
+  };
 
   useEffect(() => {
     const url = new URL(window.location.href);
@@ -1876,6 +2062,8 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
       if (e.key.toLowerCase() === "l") toggleLed();
       if (e.key.toLowerCase() === "u") toggleUnoLed();
       if (e.key.toLowerCase() === "c") capture();
+      if (e.key.toLowerCase() === "g") void grantTokens(10);
+      if (e.key.toLowerCase() === "i") void downloadRotatedImage();
       if (e.key.toLowerCase() === "d") downloadMissionCSV();
       if (e.key.toLowerCase() === "e") downloadEventCSV();
       if (e.key.toLowerCase() === "r") resetAttitudeZero();
@@ -1886,12 +2074,12 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   }, [ledOn, unoLedOn, captureTokens, captureBusy, rtcBusy, cmdBusy, cmdInput]);
 
   const displayDateTime = useMemo(() => {
-    if (!data) return "";
+    if (!hasRtcData || !data) return "";
     const hr = parseInt(data.hour, 10);
     const ampm = hr >= 12 ? "PM" : "AM";
     const h12 = hr % 12 === 0 ? 12 : hr % 12;
-    return `${data.year}.${data.month}.${data.day} — ${ampm} ${h12}:${data.minute}:${data.second}`;
-  }, [data]);
+    return `${data.year}.${data.month}.${data.day} - ${ampm} ${pad2(h12)}:${data.minute}:${data.second}`;
+  }, [data, hasRtcData]);
   const chartAccel = history.map((d, i) => ({
     time: i,
     ax: d.ax,
@@ -1930,26 +2118,55 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     }
 
     return [
-      ["RTC", `${data.year}-${data.month}-${data.day} ${data.hour}:${data.minute}:${data.second}`],
-      ["Accel", `x ${(+data.ax).toFixed(3)}  y ${(+data.ay).toFixed(3)}  z ${(+data.az).toFixed(3)}`],
-      ["Gyro", `x ${(+data.gx).toFixed(3)}  y ${(+data.gy).toFixed(3)}  z ${(+data.gz).toFixed(3)}`],
-      ["Mag", `x ${(+data.mx).toFixed(3)}  y ${(+data.my).toFixed(3)}  z ${(+data.mz).toFixed(3)}`],
-      ["BME", `${(+data.temp).toFixed(1)} C / ${(+data.pressure).toFixed(1)} hPa / ${(+data.altitude).toFixed(1)} m / ${(+data.humidity).toFixed(1)} %`],
+      [
+        "RTC",
+        `${data.year}-${data.month}-${data.day} ${data.hour}:${data.minute}:${data.second}`,
+      ],
+      [
+        "Accel",
+        `x ${(+data.ax).toFixed(3)}  y ${(+data.ay).toFixed(3)}  z ${(+data.az).toFixed(3)}`,
+      ],
+      [
+        "Gyro",
+        `x ${(+data.gx).toFixed(3)}  y ${(+data.gy).toFixed(3)}  z ${(+data.gz).toFixed(3)}`,
+      ],
+      [
+        "Mag",
+        `x ${(+data.mx).toFixed(3)}  y ${(+data.my).toFixed(3)}  z ${(+data.mz).toFixed(3)}`,
+      ],
+      [
+        "BME",
+        `${(+data.temp).toFixed(1)} C / ${(+data.pressure).toFixed(1)} hPa / ${(+data.altitude).toFixed(1)} m / ${(+data.humidity).toFixed(1)} %`,
+      ],
       ["ADC", `batt ${data.battRaw} / light ${data.lightRaw}`],
     ];
   }, [data]);
   const systemRows = useMemo<[string, string][]>(() => {
     return [
       ["Link", connected ? "LOCKED" : connectError ? "FAIL" : "SEARCH"],
+      ["SAT", deviceId || "--"],
       ["WiFi", health?.wifi_status || "--"],
       ["WiFi IP", health?.ip || "--"],
       ["Telemetry", telemetryFresh ? "LIVE" : "STALE"],
       ["Telemetry Age", telemetryAgeMs < 0 ? "--" : `${telemetryAgeMs} ms`],
       ["Capture Tokens", String(captureTokens)],
       ["Last Message", health?.last_satellite_message || "--"],
-      ["Payload Bytes", health?.last_telemetry_size != null ? String(health.last_telemetry_size) : "--"],
+      [
+        "Payload Bytes",
+        health?.last_telemetry_size != null
+          ? String(health.last_telemetry_size)
+          : "--",
+      ],
     ];
-  }, [captureTokens, connectError, connected, health, telemetryAgeMs, telemetryFresh]);
+  }, [
+    captureTokens,
+    connectError,
+    connected,
+    deviceId,
+    health,
+    telemetryAgeMs,
+    telemetryFresh,
+  ]);
 
   const { percent, daysLeft } = useMemo(() => {
     const now = new Date();
@@ -1960,6 +2177,74 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     const d = Math.ceil((e.getTime() - now.getTime()) / 86400000);
     return { percent: p.toFixed(2), daysLeft: d };
   }, []);
+
+  const satLinked = connected || telemetryFresh || hasRtcData;
+  const topBarItems: Array<{
+    key: string;
+    icon: ReactNode;
+    tone: "ok" | "warn" | "danger" | "accent";
+    label: string;
+    fixedW?: number;
+  }> = [
+    {
+      key: "link",
+      icon: connected ? <FiWifi /> : <FiWifiOff />,
+      tone: connected ? "ok" : connectError ? "danger" : "warn",
+      label: connected
+        ? "LINK: LOCKED"
+        : connectError
+          ? "LINK: DISCONNECTED"
+          : "LINK: SEARCHING",
+    },
+    {
+      key: "telem",
+      icon: <FiActivity />,
+      tone: telemetryFresh ? "ok" : "danger",
+      label: telemetryFresh ? "TELEM : LIVE" : "TELEM : DISCONNECTED",
+    },
+    {
+      key: "bme",
+      icon: <FiCloud />,
+      tone: hasBmeData ? "ok" : "danger",
+      label: hasBmeData ? "BME : FILTERED" : "BME : DISCONNECTED",
+    },
+    {
+      key: "imu",
+      icon: <FiCpu />,
+      tone: hasImuData ? "ok" : "danger",
+      label: hasImuData ? "IMU : ATTITUDE" : "IMU : DISCONNECTED",
+    },
+    {
+      key: "sat",
+      icon: <FiAward />,
+      tone: satLinked ? "accent" : "danger",
+      label: satLinked ? `SAT : ${deviceId}` : "SAT : DISCONNECTED",
+    },
+    {
+      key: "rtc",
+      icon: <FiClock />,
+      tone: hasRtcData ? "accent" : "danger",
+      label: `RTC : ${hasRtcData ? displayDateTime : "DISCONNECTED"}`,
+      fixedW: 260,
+    },
+  ];
+
+  const commandCatalog: [string, string][] = [
+    ["GRANT_TOKENS 10", "Image capture token +10"],
+    ["RTC_SET yyyy-mm-ddThh:mm:ss", "Manual RTC sync"],
+    ["CAPTURE", "ESP32-CAM still capture"],
+    ["FLASH_ON / FLASH_OFF", "ESP32 flash LED control"],
+    ["UNO_LED_ON / UNO_LED_OFF", "Payload LED control"],
+    ["RESET_ATTITUDE_ZERO", "Use current pose as zero"],
+  ];
+  const eventTagColor = (tag: string) => {
+    if (tag === "SATLOG") return "#d8ff5f";
+    if (tag === "INFO") return "#c28fff";
+    if (tag === "CMD") return "#7ef4a5";
+    if (tag === "CAM") return "#ffe26f";
+    if (tag === "EXPORT") return "#ff7d7d";
+    return "#d7e7ff";
+  };
 
   return (
     <AppShell>
@@ -1984,31 +2269,18 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
           </h1>
         </Brand>
         <StatusBar>
-          <Pill tone={isMaster ? "accent" : linkTone}>
-            {connected ? <FiWifi /> : <FiWifiOff />}
-            {isMaster
-              ? "MASTER OVERRIDE"
-              : connected
-                ? "LINK: LOCKED"
-                : connectError
-                  ? "LINK: FAIL"
-                  : "LINK: SEARCH"}
-          </Pill>
-          <Pill tone={telemetryFresh ? "ok" : "warn"}>
-            <FiActivity /> {telemetryFresh ? "TELEM LIVE" : "TELEM STALE"}
-          </Pill>
-          <Pill tone="ok">
-            <FiCloud /> BME FILTERED
-          </Pill>
-          <Pill tone="ok">
-            <FiCpu /> IMU ONLY ATTITUDE
-          </Pill>
-          <Pill tone="accent">
-            <FiAward /> SAT: {user}
-          </Pill>
-          <Pill tone="accent" fixedW={240}>
-            <FiClock /> RTC : {displayDateTime || utc}
-          </Pill>
+          {topBarItems.map((item) => (
+            <Pill
+              key={item.key}
+              tone={isMaster && item.key === "link" ? "accent" : item.tone}
+              fixedW={item.fixedW}
+            >
+              {isMaster && item.key === "link" ? <FiAward /> : item.icon}
+              {isMaster && item.key === "link"
+                ? "LINK: MASTER OVERRIDE"
+                : item.label}
+            </Pill>
+          ))}
         </StatusBar>
       </Header>
 
@@ -2047,14 +2319,14 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               <ProgressFill pct={Number(percent)} />
             </ProgressTrack>
 
-            <YearRow style={{ marginTop: 8 }}>
+            <YearRow style={{ marginTop: 5 }}>
               <span>Days left</span>
               <b style={{ color: "var(--text)" }}>{daysLeft}</b>
             </YearRow>
 
             <div
               style={{
-                marginTop: 10,
+                marginTop: 5,
                 display: "flex",
                 alignItems: "center",
                 gap: 8,
@@ -2075,8 +2347,6 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
           </YearCard>
         </SideTop>
 
-        {/* Quick actions + Exports */}
-        <CardTitle>CMD</CardTitle>
         <div style={{ width: "100%", display: "grid", gap: 8 }}>
           <div style={{ display: "grid", gap: 6 }}>
             <Button onClick={toggleLed}>
@@ -2088,69 +2358,19 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
               <Kbd>U</Kbd>
             </Button>
             <Button onClick={capture}>
-              <FiCamera /> Capture {captureTokens > 0 ? `(${captureTokens})` : "(Locked)"} <Kbd>C</Kbd>
+              <FiCamera /> Capture{" "}
+              {captureTokens > 0 ? `(${captureTokens})` : "(Locked)"}{" "}
+              <Kbd>C</Kbd>
             </Button>
             <Button onClick={resetRtcToLocalNow}>
               <FiClock /> RTC Reset Local <Kbd>T</Kbd>
             </Button>
             <Button onClick={() => grantTokens(10)}>
-              <FiAward /> Grant 10 Tokens
-            </Button>
-          </div>
-
-          <div
-            style={{
-              padding: "10px 12px",
-              borderRadius: 14,
-              border: "1px solid rgba(255,255,255,.08)",
-              background: "rgba(255,255,255,.03)",
-              display: "grid",
-              gap: 8,
-            }}
-          >
-            <div style={{ fontSize: 11, color: "var(--muted)", letterSpacing: ".08em", textTransform: "uppercase" }}>
-              Satellite Command
-            </div>
-            <input
-              value={cmdInput}
-              onChange={(e) => setCmdInput(e.target.value)}
-              placeholder="GRANT_TOKENS 10 / RTC_SET 2026-04-13T20:30:00"
-              style={{
-                width: "100%",
-                borderRadius: 12,
-                border: "1px solid rgba(255,255,255,.1)",
-                background: "rgba(5,8,12,.65)",
-                color: "var(--text)",
-                padding: "10px 12px",
-                outline: "none",
-                fontSize: 12,
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") void sendCmd();
-              }}
-            />
-            <Button onClick={sendCmd}>
-              <FiActivity /> Send CMD
-            </Button>
-            <div style={{ fontSize: 11, color: "var(--muted)" }}>
-              Tokens: {captureTokens} · Telemetry age: {telemetryAgeMs < 0 ? "--" : `${telemetryAgeMs} ms`}
-            </div>
-          </div>
-
-          <div
-            style={{
-              height: 1,
-              background: "rgba(255,255,255,.06)",
-              margin: "2px 0",
-            }}
-          />
-
-          <div style={{ display: "grid", gap: 6 }}>
-            <Button onClick={downloadMissionCSV}>
-              <FiDownload /> Export Satellite CSV <Kbd>D</Kbd>
-            </Button>
-            <Button onClick={downloadEventCSV}>
-              <FiDownload /> Export Event CSV <Kbd>E</Kbd>
+              <FiAward />
+              <span style={{ flex: 1, textAlign: "center" }}>
+                Grant 10 Tokens
+              </span>
+              <Kbd>G</Kbd>
             </Button>
           </div>
         </div>
@@ -2161,39 +2381,33 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
         {/* OVERVIEW */}
         {tab === "overview" && (
           <Grid>
-            <Card>
-              <CardTitle>Attitude / Orientation</CardTitle>
+            <OverviewPrimary>
+              <Card>
+                <CardTitle>Attitude / Orientation</CardTitle>
+                <OverviewHeroGrid>
+                  <CubePanel>
+                    <Canvas
+                      gl={{ antialias: true }}
+                      dpr={window.devicePixelRatio}
+                      camera={{ position: [2.3, 2, 2.3], fov: 45 }}
+                      style={{ width: "100%", height: "100%" }}
+                    >
+                      <ambientLight intensity={0.6} />
+                      <directionalLight position={[5, 5, 5]} intensity={1} />
+                      <OrientationCube
+                        roll={visualRoll}
+                        pitch={visualPitch}
+                        yaw={visualYaw}
+                        espLed={ledOn}
+                        unoLed={unoLedOn}
+                      />
+                    </Canvas>
+                  </CubePanel>
+                  <HorizonIndicator roll={visualRoll} pitch={visualPitch} />
+                  <AltimeterTape altitude={altitudeMeters} max={100} />
+                </OverviewHeroGrid>
 
-              <AttitudeGrid>
-                <AltimeterTape altitude={altitudeMeters} max={3000} />
-
-                <CubePanel>
-                  <Canvas
-                    gl={{ antialias: true }}
-                    dpr={window.devicePixelRatio}
-                    camera={{ position: [2.3, 2, 2.3], fov: 45 }}
-                    style={{ width: "100%", height: "100%" }}
-                  >
-                    <ambientLight intensity={0.6} />
-                    <directionalLight position={[5, 5, 5]} intensity={1} />
-                    <OrientationCube
-                      roll={visualRoll}
-                      pitch={visualPitch}
-                      yaw={visualYaw}
-                      espLed={ledOn}
-                      unoLed={unoLedOn}
-                    />
-                  </Canvas>
-                </CubePanel>
-
-                <HorizonIndicator
-                  roll={visualRoll}
-                  pitch={visualPitch}
-                />
-              </AttitudeGrid>
-
-              <AttitudeFooter>
-                <Row3>
+                <OverviewMetricsRow style={{ marginTop: 12 }}>
                   <MiniMetric
                     icon={<FiActivity />}
                     label="Roll"
@@ -2209,227 +2423,247 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                     label="Yaw"
                     value={`${visualYaw.toFixed(1)}°`}
                   />
-                </Row3>
-
-                <div style={{ display: "grid", gap: 8 }}>
                   <Button onClick={resetAttitudeZero}>
                     <FiRotateCcw /> Reset Attitude Zero <Kbd>R</Kbd>
                   </Button>
+                </OverviewMetricsRow>
+              </Card>
+
+              <OverviewMediaGrid>
+                <Card>
+                  <CardTitle>Optical Feed</CardTitle>
                   <div
                     style={{
-                      fontSize: 11,
-                      color: "var(--muted)",
-                      textAlign: "right",
-                      lineHeight: 1.35,
+                      borderRadius: 14,
+                      overflow: "hidden",
+                      background: "rgba(0,0,0,0.22)",
+                      border: "1px solid rgba(255,255,255,.07)",
+                      height: 250,
+                      backdropFilter: "blur(10px)",
+                      WebkitBackdropFilter: "blur(10px)",
                     }}
                   >
-                    Use current MPU9250 pose
-                    <br />
-                    as the new reference
+                    <img
+                      src={imageSrc || MiraPIC}
+                      alt="capture"
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        objectFit: "cover",
+                        transform: imageSrc ? "rotate(180deg)" : "none",
+                      }}
+                    />
                   </div>
-                </div>
-              </AttitudeFooter>
-            </Card>
+                </Card>
 
-            <Card>
-              <CardTitle>Power / Battery</CardTitle>
-              <div
+                <Card>
+                  <CardTitle>Power / Battery</CardTitle>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "auto 1fr",
+                      gap: 12,
+                      alignItems: "center",
+                    }}
+                  >
+                    <RingWrap>
+                      <Ring pct={battPct}>
+                        <RingText>
+                          <b>{battPct.toFixed(0)}%</b>
+                          <small>{volt.toFixed(2)} V</small>
+                        </RingText>
+                      </Ring>
+                    </RingWrap>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      <Metric
+                        label="Bus Voltage"
+                        value={`${volt.toFixed(2)} V`}
+                      />
+                      <Metric
+                        label="State of Charge"
+                        value={`${battPct.toFixed(0)} %`}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: 18 }}>
+                    <div
+                      style={{
+                        fontSize: 11.5,
+                        color: "var(--muted)",
+                        letterSpacing: ".02em",
+                        marginBottom: 8,
+                      }}
+                    >
+                      CDS Sensor
+                    </div>
+                    <LightRow>
+                      <span style={{ textAlign: "center" }}>
+                        {lightEmoji(lightPct)}
+                      </span>
+                      <LightBarOuter>
+                        <LightBarInner pct={lightPct} />
+                      </LightBarOuter>
+                      <span style={{ textAlign: "right", fontWeight: 700 }}>
+                        {Math.round(lightPct)}%
+                      </span>
+                    </LightRow>
+                  </div>
+                </Card>
+              </OverviewMediaGrid>
+            </OverviewPrimary>
+
+            <OverviewStatusCard>
+              <CardTitle>BME-280 / System Status</CardTitle>
+              <pre
                 style={{
-                  display: "grid",
-                  gridTemplateColumns: "auto 1fr",
-                  gap: 12,
-                  alignItems: "center",
+                  margin: 0,
+                  fontSize: 12,
+                  lineHeight: 1.48,
+                  fontFamily:
+                    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
+                  whiteSpace: "pre-wrap",
                 }}
               >
-                <RingWrap>
-                  <Ring pct={battPct}>
-                    <RingText>
-                      <b>{battPct.toFixed(0)}%</b>
-                      <small>{volt.toFixed(2)} V</small>
-                    </RingText>
-                  </Ring>
-                </RingWrap>
-                <div style={{ display: "grid", gap: 8 }}>
-                  <Metric label="Bus Voltage" value={`${volt.toFixed(2)} V`} />
-                  <Metric
-                    label="State of Charge"
-                    value={`${battPct.toFixed(0)} %`}
-                  />
-                </div>
-              </div>
+                {monoRows([
+                  [
+                    "SAT Temperature",
+                    data ? `${(+data.temp).toFixed(1)} °C` : "--",
+                  ],
+                  [
+                    "Atmospheric Pressure",
+                    data ? `${(+data.pressure).toFixed(1)} hPa` : "--",
+                  ],
+                  [
+                    "Altitude (above sea level)",
+                    data ? `${(+data.altitude).toFixed(1)} m` : "--",
+                  ],
+                  [
+                    "Average Humidity",
+                    data ? `${(+data.humidity).toFixed(1)} %` : "--",
+                  ],
+                ])}
+              </pre>
 
-              <br />
-
-              <LightWrap>
-                <div
-                  style={{
-                    fontSize: 11.5,
-                    color: "var(--muted)",
-                    letterSpacing: ".02em",
-                  }}
-                >
-                  CDS Sensor
-                </div>
-                <LightRow>
-                  <span style={{ textAlign: "center" }}>
-                    {lightEmoji(lightPct)}
-                  </span>
-                  <LightBarOuter>
-                    <LightBarInner pct={lightPct} />
-                  </LightBarOuter>
-                  <span style={{ textAlign: "right", fontWeight: 700 }}>
-                    {Math.round(lightPct)}%
-                  </span>
-                </LightRow>
-              </LightWrap>
-            </Card>
-
-            <Card span={2}>
-              <CardTitle>Optical / ESP32-CAM & Telemetry Control</CardTitle>
               <div
                 style={{
-                  display: "grid",
-                  gridTemplateColumns: "1.2fr 1fr 1fr",
-                  gap: 12,
+                  fontSize: 11.5,
+                  letterSpacing: ".12em",
+                  color: "var(--muted)",
+                  textTransform: "uppercase",
+                  marginTop: 16,
+                  marginBottom: 6,
                 }}
               >
-                <div
-                  style={{
-                    borderRadius: 14,
-                    overflow: "hidden",
-                    background: "rgba(0,0,0,0.22)",
-                    border: "1px solid rgba(255,255,255,.07)",
-                    height: 220,
-                    backdropFilter: "blur(10px)",
-                    WebkitBackdropFilter: "blur(10px)",
-                  }}
-                >
-                  <img
-                    src={imageSrc || MiraPIC}
-                    alt="capture"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                      transform: imageSrc ? "rotate(180deg)" : "none",
-                    }}
-                  />
-                </div>
-
-                <TelemetryBlock
-                  title="MPU-9250"
-                  lines={[
-                    `AX: ${data ? (+data.ax).toFixed(3) : "---"}  AY: ${
-                      data ? (+data.ay).toFixed(3) : "---"
-                    }  AZ: ${data ? (+data.az).toFixed(3) : "---"}`,
-                    `GX: ${data ? (+data.gx).toFixed(3) : "---"}  GY: ${
-                      data ? (+data.gy).toFixed(3) : "---"
-                    }  GZ: ${data ? (+data.gz).toFixed(3) : "---"}`,
-                    `MX: ${data ? (+data.mx).toFixed(3) : "---"}  MY: ${
-                      data ? (+data.my).toFixed(3) : "---"
-                    }  MZ: ${data ? (+data.mz).toFixed(3) : "---"}`,
-                  ]}
-                />
-
-                <div
-                  style={{
-                    background: "rgba(255,255,255,0.028)",
-                    border: "1px solid rgba(255,255,255,.07)",
-                    borderRadius: 14,
-                    padding: "10px",
-                    backdropFilter: "blur(12px)",
-                    WebkitBackdropFilter: "blur(12px)",
-                  }}
-                >
-                  <div
-                    style={{
-                      fontSize: 11.5,
-                      letterSpacing: ".12em",
-                      color: "var(--muted)",
-                      textTransform: "uppercase",
-                      marginBottom: 6,
-                    }}
-                  >
-                    BME-280
-                  </div>
-                  {(() => {
-                    const rows: [string, string][] = [
-                      [
-                        "SAT Temperature",
-                        data ? `${(+data.temp).toFixed(1)} °C` : "--",
-                      ],
-                      [
-                        "Atmospheric Pressure",
-                        data ? `${(+data.pressure).toFixed(1)} hPa` : "--",
-                      ],
-                      [
-                        "Altitude (above sea level)",
-                        data ? `${(+data.altitude).toFixed(1)} m` : "--",
-                      ],
-                      [
-                        "Average Humidity",
-                        data ? `${(+data.humidity).toFixed(1)} %` : "--",
-                      ],
-                      [
-                        "Battery ADC",
-                        data ? data.battRaw : "--",
-                      ],
-                      [
-                        "Light ADC",
-                        data ? data.lightRaw : "--",
-                      ],
-                    ];
-
-                    return (
-                      <pre
-                        style={{
-                          margin: 0,
-                          fontSize: 12,
-                          lineHeight: 1.4,
-                          fontFamily:
-                            "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
-                        }}
-                      >
-                        {monoRows(rows)}
-                      </pre>
-                    );
-                  })()}
-                  <div
-                    style={{
-                      fontSize: 11.5,
-                      letterSpacing: ".12em",
-                      color: "var(--muted)",
-                      textTransform: "uppercase",
-                      marginTop: 10,
-                    }}
-                  >
-                    RTC
-                  </div>
-                  <div style={{ marginTop: 4, fontSize: 12, color: "#fff" }}>
-                    {displayDateTime || "--"}
-                  </div>
-                  <pre
-                    style={{
-                      margin: "8px 0 0",
-                      fontSize: 11.5,
-                      lineHeight: 1.45,
-                      color: "var(--muted)",
-                      whiteSpace: "pre-wrap",
-                      fontFamily:
-                        "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
-                    }}
-                  >
-                    {monoRows(systemRows)}
-                  </pre>
-                </div>
+                EPS
               </div>
-            </Card>
+              <pre
+                style={{
+                  margin: 0,
+                  fontSize: 12,
+                  lineHeight: 1.48,
+                  fontFamily:
+                    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
+                  whiteSpace: "pre-wrap",
+                }}
+              >
+                {monoRows([
+                  ["Battery ADC", data ? data.battRaw : "--"],
+                  ["Light ADC", data ? data.lightRaw : "--"],
+                ])}
+              </pre>
+
+              <div
+                style={{
+                  fontSize: 11.5,
+                  letterSpacing: ".12em",
+                  color: "var(--muted)",
+                  textTransform: "uppercase",
+                  marginTop: 16,
+                  marginBottom: 6,
+                }}
+              >
+                RTC
+              </div>
+              <div style={{ fontSize: 12, color: "#fff" }}>
+                {displayDateTime || utc}
+              </div>
+
+              <div
+                style={{
+                  fontSize: 11.5,
+                  letterSpacing: ".12em",
+                  color: "var(--muted)",
+                  textTransform: "uppercase",
+                  marginTop: 16,
+                  marginBottom: 6,
+                }}
+              >
+                MPU-9250
+              </div>
+              <pre
+                style={{
+                  margin: 0,
+                  fontSize: 12,
+                  lineHeight: 1.48,
+                  fontFamily:
+                    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
+                  whiteSpace: "pre-wrap",
+                }}
+              >
+                {[
+                  `AX: ${data ? (+data.ax).toFixed(3) : "---"}  AY: ${data ? (+data.ay).toFixed(3) : "---"}  AZ: ${data ? (+data.az).toFixed(3) : "---"}`,
+                  `GX: ${data ? (+data.gx).toFixed(3) : "---"}  GY: ${data ? (+data.gy).toFixed(3) : "---"}  GZ: ${data ? (+data.gz).toFixed(3) : "---"}`,
+                  `MX: ${data ? (+data.mx).toFixed(3) : "---"}  MY: ${data ? (+data.my).toFixed(3) : "---"}  MZ: ${data ? (+data.mz).toFixed(3) : "---"}`,
+                ].join("\n")}
+              </pre>
+
+              <pre
+                style={{
+                  margin: "12px 0 0",
+                  fontSize: 11.5,
+                  lineHeight: 1.45,
+                  color: "var(--muted)",
+                  whiteSpace: "pre-wrap",
+                  fontFamily:
+                    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
+                }}
+              >
+                {monoRows(systemRows)}
+              </pre>
+
+              <div style={{ display: "grid", gap: 10, marginTop: 18 }}>
+                <Button onClick={downloadMissionCSV}>
+                  <FiDownload /> Export Mission Log CSV <Kbd>D</Kbd>
+                </Button>
+                <Button onClick={downloadEventCSV}>
+                  <FiDownload /> Export Event Log CSV <Kbd>E</Kbd>
+                </Button>
+                <Button onClick={downloadRotatedImage}>
+                  <FiDownload /> Download Image <Kbd>I</Kbd>
+                </Button>
+              </div>
+
+              <div
+                style={{
+                  marginTop: 18,
+                  textAlign: "center",
+                  fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
+                  fontSize: 15,
+                  fontWeight: 300,
+                  letterSpacing: ".08em",
+                  color: "rgba(232,238,246,0.88)",
+                }}
+              >
+                TEH SPACE, CLOSER THEN EVER.
+              </div>
+            </OverviewStatusCard>
           </Grid>
         )}
 
         {/* TELEMETRY */}
         {tab === "telemetry" && (
-          <Grid>
+          <PageGrid>
             <Card>
               <CardTitle>Accelerometer</CardTitle>
               <ChartBox
@@ -2480,7 +2714,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                 ]}
               />
             </Card>
-            <Card span={2}>
+            <Card>
               <CardTitle>Latest Telemetry Snapshot</CardTitle>
               <TerminalBlock
                 style={{
@@ -2512,12 +2746,12 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                 {monoRows(systemRows)}
               </TerminalBlock>
             </Card>
-          </Grid>
+          </PageGrid>
         )}
 
         {/* LOGS */}
         {tab === "logs" && (
-          <Grid>
+          <PageGrid>
             <Card>
               <CardTitle>Mission Log</CardTitle>
               <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
@@ -2554,7 +2788,12 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                       <span
                         style={{ color: "var(--muted)" }}
                       >{`${hh}:${mm}:${ss}`}</span>
-                      <span style={{ color: "#d7e7ff", fontWeight: 700 }}>
+                      <span
+                        style={{
+                          color: eventTagColor("SATLOG"),
+                          fontWeight: 700,
+                        }}
+                      >
                         [SATLOG]
                       </span>
                       <span>{arr.join(" ")}</span>
@@ -2594,7 +2833,9 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                     }}
                   >
                     <span style={{ color: "var(--muted)" }}>{l.t}</span>
-                    <span style={{ color: "#d7e7ff", fontWeight: 700 }}>
+                    <span
+                      style={{ color: eventTagColor(l.tag), fontWeight: 700 }}
+                    >
                       [{l.tag}]
                     </span>
                     <span>{l.msg}</span>
@@ -2602,7 +2843,45 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                 ))}
               </TerminalBlock>
             </Card>
-          </Grid>
+
+            <Card>
+              <CardTitle>Satellite Command</CardTitle>
+              <div style={{ display: "grid", gap: 8 }}>
+                <CommandInput
+                  value={cmdInput}
+                  onChange={(e) => setCmdInput(e.target.value)}
+                  placeholder="GRANT_TOKENS 10 / RTC_SET 2026-04-13T20:30:00"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") void sendCmd();
+                  }}
+                />
+                <Button onClick={sendCmd}>
+                  <FiActivity /> SEND CMD <Kbd>Enter</Kbd>
+                </Button>
+                <div style={{ fontSize: 11, color: "var(--muted)" }}>
+                  Tokens: {captureTokens} · Telemetry age:{" "}
+                  {telemetryAgeMs < 0 ? "--" : `${telemetryAgeMs} ms`}
+                </div>
+              </div>
+            </Card>
+
+            <Card>
+              <CardTitle>Command Reference</CardTitle>
+              <TerminalBlock
+                style={{
+                  maxHeight: 220,
+                  overflow: "auto",
+                  fontFamily:
+                    "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Courier New', monospace",
+                  fontSize: 12,
+                  lineHeight: 1.55,
+                  whiteSpace: "pre-wrap",
+                }}
+              >
+                {monoRows(commandCatalog)}
+              </TerminalBlock>
+            </Card>
+          </PageGrid>
         )}
       </Main>
     </AppShell>
@@ -2628,16 +2907,6 @@ const Metric: FC<{ label: string; value: string }> = ({ label, value }) => (
     <MetricRowLabel>{label}</MetricRowLabel>
     <MetricRowValue>{value}</MetricRowValue>
   </MetricRow>
-);
-
-const TelemetryBlock: FC<{ title: string; lines: string[] }> = ({
-  title,
-  lines,
-}) => (
-  <DataPanel>
-    <BlockTitle>{title}</BlockTitle>
-    <Mono>{lines.join("\n")}</Mono>
-  </DataPanel>
 );
 
 const ChartBox: FC<{
@@ -2699,10 +2968,10 @@ const ChartBox: FC<{
 
 const AltimeterTape: FC<{ altitude: number; max?: number }> = ({
   altitude,
-  max = 3000,
+  max = 300,
 }) => {
-  const safeAlt = Number.isFinite(altitude) ? altitude : 0;
-  const pct = clamp((Math.max(0, safeAlt) / max) * 100, 0, 100);
+  const safeAlt = clamp(Number.isFinite(altitude) ? altitude : 0, -max, max);
+  const markerPct = clamp(((max - safeAlt) / (max * 2)) * 100, 0, 100);
 
   return (
     <AltimeterShell>
@@ -2734,12 +3003,26 @@ const AltimeterTape: FC<{ altitude: number; max?: number }> = ({
             color: "var(--muted)",
           }}
         >
-          {max}
+          +{max}
         </div>
 
         <AltimeterTrack>
-          <AltimeterFill $pct={pct} />
+          <AltimeterCenterLine />
+          <AltimeterMarker $pct={markerPct} />
         </AltimeterTrack>
+
+        <div
+          style={{
+            position: "absolute",
+            top: "50%",
+            right: 0,
+            fontSize: 10,
+            color: "var(--muted)",
+            transform: "translateY(-50%)",
+          }}
+        >
+          0
+        </div>
 
         <div
           style={{
@@ -2750,7 +3033,7 @@ const AltimeterTape: FC<{ altitude: number; max?: number }> = ({
             color: "var(--muted)",
           }}
         >
-          0
+          -{max}
         </div>
       </div>
 
@@ -2763,6 +3046,11 @@ const HorizonIndicator: FC<{ roll: number; pitch: number }> = ({
   roll,
   pitch,
 }) => {
+  const bankDir =
+    Math.abs(roll) < 1.5 ? "LEVEL" : roll > 0 ? "STARBOARD" : "PORT";
+  const pitchState =
+    Math.abs(pitch) < 1.5 ? "NEUTRAL" : pitch > 0 ? "NOSE UP" : "NOSE DOWN";
+
   return (
     <HorizonShell>
       <div
@@ -2770,25 +3058,69 @@ const HorizonIndicator: FC<{ roll: number; pitch: number }> = ({
           fontSize: 10.5,
           color: "var(--muted)",
           letterSpacing: ".14em",
-          marginBottom: 8,
+          textAlign: "center",
         }}
       >
         HORIZON
       </div>
 
-      <HorizonCircle>
-        <HorizonWorld $roll={roll} $pitch={pitch}>
-          <HorizonSky />
-          <HorizonGround />
-          <HorizonLine />
-          <HorizonPitchMark $y={-34} $w={42} />
-          <HorizonPitchMark $y={-18} $w={68} />
-          <HorizonPitchMark $y={18} $w={68} />
-          <HorizonPitchMark $y={34} $w={42} />
-        </HorizonWorld>
-        <HorizonMask />
-        <HorizonCenter />
-      </HorizonCircle>
+      <div
+        style={{
+          width: "100%",
+          display: "grid",
+          justifyItems: "center",
+          gap: 10,
+        }}
+      >
+        <div
+          style={{
+            width: "100%",
+            display: "flex",
+            justifyContent: "space-between",
+            fontSize: 10.5,
+            color: "var(--muted)",
+            letterSpacing: ".08em",
+          }}
+        >
+          <span>
+            BANK {roll >= 0 ? "+" : ""}
+            {roll.toFixed(1)}°
+          </span>
+          <span>{pitchState}</span>
+        </div>
+
+        <HorizonCircle>
+          <HorizonWorld $roll={roll} $pitch={pitch}>
+            <HorizonSky />
+            <HorizonGround />
+            <HorizonLine />
+            <HorizonPitchMark $y={-34} $w={42} />
+            <HorizonPitchMark $y={-18} $w={68} />
+            <HorizonPitchMark $y={18} $w={68} />
+            <HorizonPitchMark $y={34} $w={42} />
+          </HorizonWorld>
+          <HorizonMask />
+          <HorizonCenter />
+        </HorizonCircle>
+      </div>
+
+      <HorizonReadoutRow>
+        <HorizonReadout>
+          <HorizonReadoutLabel>Pitch</HorizonReadoutLabel>
+          <HorizonReadoutValue>
+            {pitch >= 0 ? "+" : ""}
+            {pitch.toFixed(1)}°
+          </HorizonReadoutValue>
+        </HorizonReadout>
+        <HorizonReadout>
+          <HorizonReadoutLabel>Bank</HorizonReadoutLabel>
+          <HorizonReadoutValue>{bankDir}</HorizonReadoutValue>
+        </HorizonReadout>
+        <HorizonReadout>
+          <HorizonReadoutLabel>Reference</HorizonReadoutLabel>
+          <HorizonReadoutValue>Earth</HorizonReadoutValue>
+        </HorizonReadout>
+      </HorizonReadoutRow>
     </HorizonShell>
   );
 };
