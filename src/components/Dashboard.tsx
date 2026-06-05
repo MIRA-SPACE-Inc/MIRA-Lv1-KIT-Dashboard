@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useCallback, useEffect, useState, useRef, useMemo } from "react";
 import type { FC, ReactNode } from "react";
 import Logo from "../assets/MIRA symbol W.png";
 import MiraLogo from "../assets/mira-launchpad.png";
@@ -32,6 +32,18 @@ import {
   Legend,
   CartesianGrid,
 } from "recharts";
+import {
+  lerpAngleDeg,
+  normalizeAngle180,
+  toFiniteNumber,
+  type Attitude,
+} from "../lib/attitude";
+import {
+  useMiraTelemetry,
+  type CalibrationStatus,
+  type MiraTelemetryFrame,
+  type TelemetryConnectionState,
+} from "../hooks/useMiraTelemetry";
 
 /* --- MASTER OVERRIDE --- */
 const ENV: any =
@@ -95,48 +107,12 @@ interface HistoryEntry {
   altitude: number;
   humidity: number;
 }
-interface RawData {
-  year: string;
-  month: string;
-  day: string;
-  hour: string;
-  minute: string;
-  second: string;
-  ax: string;
-  ay: string;
-  az: string;
-  gx: string;
-  gy: string;
-  gz: string;
-  roll?: string;
-  pitch?: string;
-  yaw?: string;
-  mx: string;
-  my: string;
-  mz: string;
-  temp: string;
-  pressure: string;
-  altitude: string;
-  humidity: string;
-  battRaw: string;
-  lightRaw: string;
-}
+type RawData = MiraTelemetryFrame;
 interface RPY {
   time: number;
   roll: number;
   pitch: number;
   yaw: number;
-}
-interface HealthData {
-  wifi_status?: string;
-  wifi_connected?: boolean;
-  ip?: string;
-  capture_tokens?: number;
-  telemetry_age_ms?: number;
-  last_satellite_message?: string;
-  last_telemetry_size?: number;
-  device_id?: string;
-  cfg_device_id?: string;
 }
 
 // let prevRoll = 0,
@@ -495,6 +471,36 @@ const StatusBar = styled.div`
   justify-content: flex-end;
   gap: 10px;
   flex-wrap: wrap;
+`;
+
+const CalibrationBanner = styled.div`
+  position: fixed;
+  top: 92px;
+  left: 260px;
+  right: 14px;
+  z-index: 5;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-radius: 16px;
+  color: #ffe6bd;
+  background:
+    linear-gradient(180deg, rgba(255, 184, 107, 0.13), rgba(255, 184, 107, 0.06)),
+    rgba(8, 10, 14, 0.76);
+  border: 1px solid rgba(255, 184, 107, 0.2);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.24);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+
+  @media (max-width: 1100px) {
+    left: 14px;
+    top: 118px;
+  }
 `;
 
 const Pill = styled.div<{
@@ -1318,45 +1324,92 @@ const monoRows = (rows: [string, string][]) => {
     .join("\n");
 };
 
+const calibrationMessages: Record<string, string> = {
+  CAL_GYRO: "Gyro calibration in progress. Keep the kit still.",
+  CAL_ACCEL: "Accelerometer calibration in progress. Keep the kit flat.",
+  CAL_MAG: "Magnetometer calibration in progress. Rotate the kit freely.",
+  CAL_FULL: "Full calibration in progress.",
+};
+
+const connectionTone = (state: TelemetryConnectionState) => {
+  if (state === "LIVE") return "ok";
+  if (state === "FALLBACK_HTTP") return "warn";
+  return "danger";
+};
+
 type AbsoluteAttitude = { roll: number; pitch: number; yaw: number };
 
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
+const RAD_TO_DEG = 180 / Math.PI;
+const MAG_MIN_NORM = 1e-6;
 
-const normalize180 = (deg: number) => ((((deg + 180) % 360) + 360) % 360) - 180;
+const computeMagnetometerYaw = (
+  mx: number | null,
+  my: number | null,
+  mz: number | null,
+  rollDeg: number,
+  pitchDeg: number,
+) => {
+  if (mx == null || my == null || mz == null) return null;
+  if (Math.hypot(mx, my, mz) < MAG_MIN_NORM) return null;
 
-function lerpAngle(prev: number, next: number, alpha: number, dead = 0) {
-  const delta = normalize180(next - prev);
-  if (Math.abs(delta) < dead) return prev;
-  return normalize180(prev + delta * alpha);
-}
+  const roll = (rollDeg * Math.PI) / 180;
+  const pitch = (pitchDeg * Math.PI) / 180;
+  const cosRoll = Math.cos(roll);
+  const sinRoll = Math.sin(roll);
+  const cosPitch = Math.cos(pitch);
+  const sinPitch = Math.sin(pitch);
+  const horizontalX = mx * cosPitch + mz * sinPitch;
+  const horizontalY =
+    mx * sinRoll * sinPitch + my * cosRoll - mz * sinRoll * cosPitch;
 
-function computeAccelAttitude(
-  ax: number,
-  ay: number,
-  az: number,
-): AbsoluteAttitude {
-  const roll = Math.atan2(ay, az) * (180 / Math.PI);
-  const pitch = Math.atan2(-ax, Math.hypot(ay, az)) * (180 / Math.PI);
-  return { roll, pitch, yaw: 0 };
-}
+  if (Math.hypot(horizontalX, horizontalY) < MAG_MIN_NORM) return null;
+  const yaw = Math.atan2(-horizontalY, horizontalX) * RAD_TO_DEG;
+  return Number.isFinite(yaw) ? normalizeAngle180(yaw) : null;
+};
 
-function stabilizeVisualAngle(
-  raw: number,
-  options?: { deadband?: number; residueScale?: number; snapWindow?: number },
-) {
-  const deadband = options?.deadband ?? 1.2;
-  const residueScale = options?.residueScale ?? 0.18;
-  const snapWindow = options?.snapWindow ?? 0.35;
+const computeSensorAttitude = (
+  input: {
+    ax: number | null;
+    ay: number | null;
+    az: number | null;
+    gz: number | null;
+    mx: number | null;
+    my: number | null;
+    mz: number | null;
+    dtSec: number;
+  },
+  previous: AbsoluteAttitude,
+) => {
+  const { ax, ay, az, gz, mx, my, mz, dtSec } = input;
+  if (ax == null || ay == null || az == null) return null;
+  if (Math.hypot(ax, ay, az) < MAG_MIN_NORM) return null;
 
-  if (Math.abs(raw) < deadband) return 0;
+  const roll = Math.atan2(ay, az) * RAD_TO_DEG;
+  const pitch = Math.atan2(-ax, Math.sqrt(ay * ay + az * az)) * RAD_TO_DEG;
+  if (!Number.isFinite(roll) || !Number.isFinite(pitch)) return null;
 
-  const base = Math.trunc(raw);
-  const fraction = raw - base;
+  const gyroYaw =
+    gz == null
+      ? previous.yaw
+      : normalizeAngle180(previous.yaw + gz * clamp(dtSec, 0, 0.25));
+  const magYaw = computeMagnetometerYaw(mx, my, mz, roll, pitch);
+  const magDelta =
+    magYaw == null
+      ? Infinity
+      : Math.abs(normalizeAngle180(magYaw - previous.yaw));
+  const gyroDelta = Math.abs(normalizeAngle180(gyroYaw - previous.yaw));
+  const magUnstable =
+    magYaw == null || (magDelta > 45 && magDelta > gyroDelta + 20);
+  const yaw = magUnstable ? gyroYaw : lerpAngleDeg(gyroYaw, magYaw, 0.35);
 
-  if (Math.abs(fraction) < snapWindow) return base;
-  return base + fraction * residueScale;
-}
+  return {
+    roll: normalizeAngle180(roll),
+    pitch: normalizeAngle180(pitch),
+    yaw: normalizeAngle180(yaw),
+  };
+};
 
 /* ===== Component ===== */
 const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
@@ -1377,22 +1430,23 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     pitch: 0,
     yaw: 0,
   });
+  const lastAttitudeSampleMsRef = useRef(Date.now());
 
   const [altitudeMeters, setAltitudeMeters] = useState(0);
   const [connected, setConnected] = useState(false);
   const [connectError, setConnectError] = useState(false);
-  const startTimeRef = useRef(Date.now());
-  // const prevTimeRef = useRef<number>(Date.now());
-  const smoothRollRef = useRef(0);
-  const smoothPitchRef = useRef(0);
-  const smoothYawRef = useRef(0);
-  const attitudeEstimateRef = useRef<AbsoluteAttitude>({
+  const targetAttitudeRef = useRef<Attitude>({ roll: 0, pitch: 0, yaw: 0 });
+  const displayAttitudeRef = useRef<Attitude>({ roll: 0, pitch: 0, yaw: 0 });
+  const [targetAttitude, setTargetAttitude] = useState<Attitude>({
     roll: 0,
     pitch: 0,
     yaw: 0,
   });
-  const [data, setData] = useState<RawData | null>(null);
-  const [health, setHealth] = useState<HealthData | null>(null);
+  const [displayAttitude, setDisplayAttitude] = useState<Attitude>({
+    roll: 0,
+    pitch: 0,
+    yaw: 0,
+  });
   const [cmdInput, setCmdInput] = useState("");
   const [captureBusy, setCaptureBusy] = useState(false);
   const [rtcBusy, setRtcBusy] = useState(false);
@@ -1456,25 +1510,65 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     ctEq(pass, MASTER_PASS);
   const isMaster = isMasterEnvMatch || masterFromQuery || masterFromStorage;
 
+  const createMasterTelemetry = useCallback((): RawData => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return {
+      year: String(now.getFullYear()),
+      month: pad(now.getMonth() + 1),
+      day: pad(now.getDate()),
+      hour: pad(now.getHours()),
+      minute: pad(now.getMinutes()),
+      second: pad(now.getSeconds()),
+      ax: "0",
+      ay: "0.02",
+      az: "1.00",
+      gx: "0",
+      gy: "0",
+      gz: "0",
+      roll: "0",
+      pitch: "0",
+      yaw: "0",
+      mx: "0",
+      my: "0",
+      mz: "0",
+      temp: "25.2",
+      pressure: "1013.1",
+      altitude: "0.0",
+      humidity: "49.6",
+      battRaw: "910",
+      lightRaw: "480",
+      calStatus: "NORMAL",
+      telemetry_age_ms: 0,
+      last_satellite_message: "MASTER",
+    };
+  }, []);
+
+  const {
+    telemetry: data,
+    health,
+    connectionState,
+    lastMessage: wsLastMessage,
+  } = useMiraTelemetry({
+    apiBase,
+    user,
+    pass,
+    isMaster,
+    createMasterTelemetry,
+  });
+
   const utc = useUTCClock();
   const captureTokens = Math.max(0, Math.min(10, health?.capture_tokens ?? 0));
-  const telemetryAgeMs = health?.telemetry_age_ms ?? -1;
+  const telemetryAgeMs = data?.telemetry_age_ms ?? health?.telemetry_age_ms ?? -1;
   const telemetryFresh = telemetryAgeMs >= 0 && telemetryAgeMs < 3000;
-  const visualRoll = stabilizeVisualAngle(smoothRollRef.current, {
-    deadband: 0.65,
-    residueScale: 0.24,
-    snapWindow: 0.18,
-  });
-  const visualPitch = stabilizeVisualAngle(smoothPitchRef.current, {
-    deadband: 0.65,
-    residueScale: 0.24,
-    snapWindow: 0.18,
-  });
-  const visualYaw = stabilizeVisualAngle(smoothYawRef.current, {
-    deadband: 1.6,
-    residueScale: 0.16,
-    snapWindow: 0.3,
-  });
+  const visualRoll = displayAttitude.roll;
+  const visualPitch = displayAttitude.pitch;
+  const visualYaw = displayAttitude.yaw;
+  const targetRoll = targetAttitude.roll;
+  const targetPitch = targetAttitude.pitch;
+  const targetYaw = targetAttitude.yaw;
+  const calStatus =
+    data?.calStatus ?? health?.calStatus ?? ("NORMAL" as CalibrationStatus);
   const deviceId =
     health?.device_id?.trim() ||
     health?.cfg_device_id?.trim() ||
@@ -1588,49 +1682,22 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   // battery/light derive when data changes
   useEffect(() => {
     if (!data) return;
-    const rawVolt = (Number(data.battRaw) / 1023) * VREF;
+    const battRaw = toFiniteNumber(data.battRaw);
+    const lightRaw = toFiniteNumber(data.lightRaw);
+    if (battRaw == null || lightRaw == null) return;
+    const rawVolt = (battRaw / 1023) * VREF;
     const _volt = rawVolt * VOLTAGE_DIVIDER_RATIO;
     let pct = ((_volt - BATTERY_EMPTY) / (BATTERY_FULL - BATTERY_EMPTY)) * 100;
     pct = Math.min(100, Math.max(0, pct));
     setBattPct(pct);
     setVolt(_volt);
-    setLightPct((1 - Number(data.lightRaw) / 1023) * 100);
+    setLightPct((1 - lightRaw / 1023) * 100);
   }, [data]);
 
-  // master mode: OK
   useEffect(() => {
-    if (isMaster) {
-      setConnected(true);
-      setConnectError(false);
-    }
-  }, [isMaster]);
-
-  useEffect(() => {
-    let stopped = false;
-    let timer: number | null = null;
-
-    const fetchHealth = async () => {
-      try {
-        const res = await proxyFetch("health", true);
-        if (!res.ok) return;
-        const json: HealthData = await res.json();
-        if (!stopped) setHealth(json);
-      } catch {}
-    };
-
-    const loop = async () => {
-      await fetchHealth();
-      if (!stopped) {
-        timer = window.setTimeout(loop, 1000);
-      }
-    };
-
-    void loop();
-    return () => {
-      stopped = true;
-      if (timer !== null) clearTimeout(timer);
-    };
-  }, [apiBase, user, pass, isMaster]);
+    setConnected(connectionState === "LIVE" || connectionState === "FALLBACK_HTTP");
+    setConnectError(connectionState === "DISCONNECTED");
+  }, [connectionState]);
 
   /* --- Mission & Event Logs --- */
   const MISSION_MAX = 400;
@@ -1643,6 +1710,7 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const [events, setEvents] = useState<EventLine[]>([]);
   const eventBoxRef = useRef<HTMLDivElement | null>(null);
   const initialEventsPushedRef = useRef(false);
+  const lastWsMessageRef = useRef("");
 
   const pushEvent = (tag: string, msg: string) =>
     setEvents((ls) => {
@@ -1669,6 +1737,12 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiBaseNorm, deviceId]);
 
+  useEffect(() => {
+    if (!wsLastMessage || wsLastMessage === lastWsMessageRef.current) return;
+    lastWsMessageRef.current = wsLastMessage;
+    pushEvent("SAT", wsLastMessage);
+  }, [wsLastMessage]);
+
   const addMissionLine = (nums: number[]) =>
     setMissionLines((ls) => {
       const next = [...ls, nums];
@@ -1687,211 +1761,157 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const round = (n: number, d = 3) => (Number.isFinite(n) ? +n.toFixed(d) : n);
 
   useEffect(() => {
-    startTimeRef.current = Date.now();
-    let stopped = false;
-    let timer: number | null = null;
-    const fetchData = async () => {
-      if (!isMaster) {
-        if (
-          !connected &&
-          !connectError &&
-          Date.now() - startTimeRef.current > 3000
-        ) {
-          setConnectError(true);
-          return;
-        }
-      }
-      try {
-        const res = await proxyFetch("data", true);
-        if (!stopped && res.ok) {
-          const json: RawData = await res.json();
-          const hasTelemetryFrame = [
-            json.year,
-            json.month,
-            json.day,
-            json.hour,
-            json.minute,
-            json.second,
-            json.ax,
-            json.ay,
-            json.az,
-            json.gx,
-            json.gy,
-            json.gz,
-          ].every((value) => typeof value === "string" && value.trim() !== "");
+    if (!data) return;
 
-          if (!hasTelemetryFrame) {
-            return;
-          }
+    const now = Date.now();
+    const ax = toFiniteNumber(data.ax);
+    const ay = toFiniteNumber(data.ay);
+    const az = toFiniteNumber(data.az);
+    const gx = toFiniteNumber(data.gx);
+    const gy = toFiniteNumber(data.gy);
+    const gz = toFiniteNumber(data.gz);
+    const mx = toFiniteNumber(data.mx);
+    const my = toFiniteNumber(data.my);
+    const mz = toFiniteNumber(data.mz);
+    const temp = toFiniteNumber(data.temp);
+    const pressure = toFiniteNumber(data.pressure);
+    const altitude = toFiniteNumber(data.altitude);
+    const humidity = toFiniteNumber(data.humidity);
+    const battRaw = toFiniteNumber(data.battRaw);
+    const lightRaw = toFiniteNumber(data.lightRaw);
+    const dtSec = (now - lastAttitudeSampleMsRef.current) / 1000;
+    lastAttitudeSampleMsRef.current = now;
+    const absAtt = computeSensorAttitude(
+      { ax, ay, az, gz, mx, my, mz, dtSec },
+      lastAbsoluteAttitudeRef.current,
+    );
 
-          if (!connected && !isMaster) {
-            setConnected(true);
-          }
-          setData(json);
+    if (absAtt) {
+      lastAbsoluteAttitudeRef.current = absAtt;
+      const nextTarget = {
+        roll: normalizeAngle180(absAtt.roll - attitudeZeroRef.current.roll),
+        pitch: normalizeAngle180(absAtt.pitch - attitudeZeroRef.current.pitch),
+        yaw: normalizeAngle180(absAtt.yaw - attitudeZeroRef.current.yaw),
+      };
+      targetAttitudeRef.current = nextTarget;
+      setTargetAttitude(nextTarget);
+    }
 
-          const now = Date.now();
+    if (
+      ax == null ||
+      ay == null ||
+      az == null ||
+      gx == null ||
+      gy == null ||
+      gz == null ||
+      mx == null ||
+      my == null ||
+      mz == null ||
+      temp == null ||
+      pressure == null ||
+      altitude == null ||
+      humidity == null ||
+      battRaw == null ||
+      lightRaw == null
+    ) {
+      return;
+    }
 
-          const ax = +json.ax,
-            ay = +json.ay,
-            az = +json.az;
-          const gx = +json.gx,
-            gy = +json.gy,
-            gz = +json.gz;
-          const mx = +json.mx,
-            my = +json.my,
-            mz = +json.mz;
-          const mcuRoll = Number(json.roll);
-          const mcuPitch = Number(json.pitch);
-          const mcuYaw = Number(json.yaw);
+    setAltitudeMeters(altitude);
 
-          const hasMcuAttitude =
-            Number.isFinite(mcuRoll) &&
-            Number.isFinite(mcuPitch) &&
-            Number.isFinite(mcuYaw);
+    const rawVolt = (battRaw / 1023) * VREF;
+    const voltVal = rawVolt * VOLTAGE_DIVIDER_RATIO;
+    const battPctVal = Math.min(
+      100,
+      Math.max(
+        0,
+        ((voltVal - BATTERY_EMPTY) / (BATTERY_FULL - BATTERY_EMPTY)) * 100,
+      ),
+    );
+    const lightPctVal = (1 - lightRaw / 1023) * 100;
 
-          const absAtt = hasMcuAttitude
-            ? { roll: mcuRoll, pitch: mcuPitch, yaw: mcuYaw }
-            : computeAccelAttitude(ax, ay, az);
+    addMissionLine([
+      toFiniteNumber(data.year) ?? 0,
+      toFiniteNumber(data.month) ?? 0,
+      toFiniteNumber(data.day) ?? 0,
+      toFiniteNumber(data.hour) ?? 0,
+      toFiniteNumber(data.minute) ?? 0,
+      toFiniteNumber(data.second) ?? 0,
+      ax,
+      ay,
+      az,
+      gx,
+      gy,
+      gz,
+      mx,
+      my,
+      mz,
+      temp,
+      pressure,
+      altitude,
+      humidity,
+      battRaw,
+      lightRaw,
+      round(targetAttitudeRef.current.roll, 2),
+      round(targetAttitudeRef.current.pitch, 2),
+      round(targetAttitudeRef.current.yaw, 2),
+      round(voltVal, 2),
+      Math.round(battPctVal),
+      Math.round(lightPctVal),
+    ]);
 
-          lastAbsoluteAttitudeRef.current = absAtt;
+    setRpyHistory((h) => {
+      const next = [
+        ...h,
+        {
+          time: now,
+          roll: targetAttitudeRef.current.roll,
+          pitch: targetAttitudeRef.current.pitch,
+          yaw: targetAttitudeRef.current.yaw,
+        },
+      ];
+      return next.length > 60 ? next.slice(-60) : next;
+    });
 
-          const relRoll = normalize180(
-            absAtt.roll - attitudeZeroRef.current.roll,
-          );
-          const relPitch = normalize180(
-            absAtt.pitch - attitudeZeroRef.current.pitch,
-          );
-          const relYaw = normalize180(absAtt.yaw - attitudeZeroRef.current.yaw);
+    setHistory((h) => {
+      const entry: HistoryEntry = {
+        time: now,
+        ax,
+        ay,
+        az,
+        gx,
+        gy,
+        gz,
+        mx,
+        my,
+        mz,
+        temp,
+        pressure,
+        altitude,
+        humidity,
+      };
+      const nx = [...h, entry];
+      return nx.length > 40 ? nx.slice(-40) : nx;
+    });
+  }, [data]);
 
-          const visualDelta = Math.max(
-            Math.abs(normalize180(relRoll - smoothRollRef.current)),
-            Math.abs(normalize180(relPitch - smoothPitchRef.current)),
-            Math.abs(normalize180(relYaw - smoothYawRef.current)),
-          );
-          const visualFollowAlpha = clamp(
-            0.38 + (visualDelta / 24) * 0.48,
-            0.38,
-            0.94,
-          );
-          const yawFollowAlpha = clamp(
-            0.34 + (visualDelta / 24) * 0.34,
-            0.34,
-            0.82,
-          );
-
-          smoothRollRef.current = lerpAngle(
-            smoothRollRef.current,
-            relRoll,
-            visualFollowAlpha,
-            0.03,
-          );
-
-          smoothPitchRef.current = lerpAngle(
-            smoothPitchRef.current,
-            relPitch,
-            visualFollowAlpha,
-            0.03,
-          );
-
-          smoothYawRef.current = lerpAngle(
-            smoothYawRef.current,
-            relYaw,
-            yawFollowAlpha,
-            0.04,
-          );
-
-          setAltitudeMeters(+json.altitude || 0);
-
-          const rawVolt = (Number(json.battRaw) / 1023) * VREF;
-          const voltVal = rawVolt * VOLTAGE_DIVIDER_RATIO;
-          const battPctVal = Math.min(
-            100,
-            Math.max(
-              0,
-              ((voltVal - BATTERY_EMPTY) / (BATTERY_FULL - BATTERY_EMPTY)) *
-                100,
-            ),
-          );
-          const lightPctVal = (1 - Number(json.lightRaw) / 1023) * 100;
-
-          addMissionLine([
-            +json.year,
-            +json.month,
-            +json.day,
-            +json.hour,
-            +json.minute,
-            +json.second,
-            ax,
-            ay,
-            az,
-            gx,
-            gy,
-            gz,
-            mx,
-            my,
-            mz,
-            +json.temp,
-            +json.pressure,
-            +json.altitude,
-            +json.humidity,
-            +json.battRaw,
-            +json.lightRaw,
-            round(smoothRollRef.current, 2),
-            round(smoothPitchRef.current, 2),
-            round(smoothYawRef.current, 2),
-            round(voltVal, 2),
-            Math.round(battPctVal),
-            Math.round(lightPctVal),
-          ]);
-
-          setRpyHistory((h) => {
-            const next = [
-              ...h,
-              {
-                time: now,
-                roll: smoothRollRef.current,
-                pitch: smoothPitchRef.current,
-                yaw: smoothYawRef.current,
-              },
-            ];
-            return next.length > 60 ? next.slice(-60) : next;
-          });
-          setHistory((h) => {
-            const entry: HistoryEntry = {
-              time: now,
-              ax,
-              ay,
-              az,
-              gx,
-              gy,
-              gz,
-              mx,
-              my,
-              mz,
-              temp: +json.temp,
-              pressure: +json.pressure,
-              altitude: +json.altitude,
-              humidity: +json.humidity,
-            };
-            const nx = [...h, entry];
-            return nx.length > 40 ? nx.slice(-40) : nx;
-          });
-        }
-      } catch {}
+  useEffect(() => {
+    let frame = 0;
+    const tick = () => {
+      const target = targetAttitudeRef.current;
+      const current = displayAttitudeRef.current;
+      const next = {
+        roll: current.roll + (target.roll - current.roll) * 0.15,
+        pitch: current.pitch + (target.pitch - current.pitch) * 0.15,
+        yaw: lerpAngleDeg(current.yaw, target.yaw, 0.15),
+      };
+      displayAttitudeRef.current = next;
+      setDisplayAttitude(next);
+      frame = window.requestAnimationFrame(tick);
     };
-    const loop = async () => {
-      await fetchData();
-      if (!stopped) {
-        timer = window.setTimeout(loop, 120);
-      }
-    };
-
-    void loop();
-    return () => {
-      stopped = true;
-      if (timer !== null) clearTimeout(timer);
-    };
-  }, [apiBase, connected, user, pass, connectError, isMaster]);
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   const toggleLed = async () => {
     const res = await proxyFetch(ledOn ? "flash_off" : "flash_on");
@@ -1978,14 +1998,23 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     }
   };
 
+  const sendCalibrationCommand = async (cmd: string) => {
+    if (cmdBusy) return;
+    setCmdBusy(true);
+    try {
+      const res = await proxyAction("cmd", { method: "POST", query: { cmd } });
+      pushEvent("CMD", res.ok ? cmd : `Failed: ${cmd}`);
+    } finally {
+      setCmdBusy(false);
+    }
+  };
+
   const resetAttitudeZero = () => {
     attitudeZeroRef.current = { ...lastAbsoluteAttitudeRef.current };
-    smoothRollRef.current = 0;
-    smoothPitchRef.current = 0;
-    smoothYawRef.current = 0;
-    attitudeEstimateRef.current = { ...lastAbsoluteAttitudeRef.current };
-
-    setData((prev) => (prev ? { ...prev } : prev));
+    targetAttitudeRef.current = { roll: 0, pitch: 0, yaw: 0 };
+    displayAttitudeRef.current = { roll: 0, pitch: 0, yaw: 0 };
+    setTargetAttitude({ roll: 0, pitch: 0, yaw: 0 });
+    setDisplayAttitude({ roll: 0, pitch: 0, yaw: 0 });
     pushEvent("ATT", "Attitude zero reset");
   };
 
@@ -2116,7 +2145,8 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
 
   const displayDateTime = useMemo(() => {
     if (!hasRtcData || !data) return "";
-    const hr = parseInt(data.hour, 10);
+    const hour = data.hour ?? "0";
+    const hr = parseInt(hour, 10);
     const ampm = hr >= 12 ? "PM" : "AM";
     const h12 = hr % 12 === 0 ? 12 : hr % 12;
     return `${data.year}.${data.month}.${data.day} - ${ampm} ${pad2(h12)}:${data.minute}:${data.second}`;
@@ -2185,13 +2215,15 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
   const systemRows = useMemo<[string, string][]>(() => {
     return [
       ["Link", connected ? "LOCKED" : connectError ? "FAIL" : "SEARCH"],
+      ["WebSocket", connectionState],
       ["SAT", deviceId || "--"],
       ["WiFi", health?.wifi_status || "--"],
       ["WiFi IP", health?.ip || "--"],
       ["Telemetry", telemetryFresh ? "LIVE" : "STALE"],
       ["Telemetry Age", telemetryAgeMs < 0 ? "--" : `${telemetryAgeMs} ms`],
       ["Capture Tokens", String(captureTokens)],
-      ["Last Message", health?.last_satellite_message || "--"],
+      ["Calibration", calStatus || "--"],
+      ["Last Message", wsLastMessage || health?.last_satellite_message || "--"],
       [
         "Payload Bytes",
         health?.last_telemetry_size != null
@@ -2203,10 +2235,13 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     captureTokens,
     connectError,
     connected,
+    connectionState,
     deviceId,
     health,
+    calStatus,
     telemetryAgeMs,
     telemetryFresh,
+    wsLastMessage,
   ]);
 
   const { percent, daysLeft } = useMemo(() => {
@@ -2236,6 +2271,12 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
         : connectError
           ? "LINK: DISCONNECTED"
           : "LINK: SEARCHING",
+    },
+    {
+      key: "ws",
+      icon: <FiActivity />,
+      tone: connectionTone(connectionState),
+      label: `WS : ${connectionState}`,
     },
     {
       key: "telem",
@@ -2277,6 +2318,10 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
     ["FLASH_ON / FLASH_OFF", "ESP32 flash LED control"],
     ["UNO_LED_ON / UNO_LED_OFF", "Payload LED control"],
     ["RESET_ATTITUDE_ZERO", "Use current pose as zero"],
+    ["CAL_GYRO", "Gyroscope calibration"],
+    ["CAL_ACCEL", "Accelerometer calibration"],
+    ["CAL_MAG", "Magnetometer calibration"],
+    ["CAL_FULL / CAL_RESET", "Calibration workflow"],
   ];
   const eventTagColor = (tag: string) => {
     if (tag === "SATLOG") return "#d8ff5f";
@@ -2294,6 +2339,8 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
         : battPct >= 25
           ? "CONSERVE"
           : "LOW POWER";
+  const calibrationMessage =
+    calStatus && calStatus !== "NORMAL" ? calibrationMessages[calStatus] : "";
 
   return (
     <AppShell>
@@ -2332,6 +2379,13 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
           ))}
         </StatusBar>
       </Header>
+
+      {calibrationMessage && (
+        <CalibrationBanner>
+          <FiCpu />
+          <span>{calibrationMessage}</span>
+        </CalibrationBanner>
+      )}
 
       {/* Sidebar */}
       <Sidebar>
@@ -2460,22 +2514,47 @@ const Dashboard: FC<DashboardProps> = ({ baseUrl, user, pass }) => {
                   <MiniMetric
                     icon={<FiActivity />}
                     label="Roll"
-                    value={`${visualRoll.toFixed(1)}°`}
+                    value={`${targetRoll.toFixed(1)}°`}
                   />
                   <MiniMetric
                     icon={<FiActivity />}
                     label="Pitch"
-                    value={`${visualPitch.toFixed(1)}°`}
+                    value={`${targetPitch.toFixed(1)}°`}
                   />
                   <MiniMetric
                     icon={<FiActivity />}
                     label="Yaw"
-                    value={`${visualYaw.toFixed(1)}°`}
+                    value={`${targetYaw.toFixed(1)}°`}
                   />
                   <Button onClick={resetAttitudeZero}>
                     <FiRotateCcw /> Reset Attitude Zero <Kbd>R</Kbd>
                   </Button>
                 </OverviewMetricsRow>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(128px, 1fr))",
+                    gap: 8,
+                    marginTop: 10,
+                  }}
+                >
+                  <Button onClick={() => sendCalibrationCommand("CAL_GYRO")}>
+                    <FiCpu /> Gyro Cal
+                  </Button>
+                  <Button onClick={() => sendCalibrationCommand("CAL_ACCEL")}>
+                    <FiActivity /> Accel Cal
+                  </Button>
+                  <Button onClick={() => sendCalibrationCommand("CAL_MAG")}>
+                    <FiGrid /> Mag Cal
+                  </Button>
+                  <Button onClick={() => sendCalibrationCommand("CAL_FULL")}>
+                    <FiAward /> Full Cal
+                  </Button>
+                  <Button onClick={() => sendCalibrationCommand("CAL_RESET")}>
+                    <FiRotateCcw /> Reset Cal
+                  </Button>
+                </div>
               </Card>
 
               <OverviewMediaGrid>

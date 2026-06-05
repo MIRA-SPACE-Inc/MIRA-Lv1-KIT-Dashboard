@@ -13,17 +13,6 @@ interface OrientationCubeProps {
   unoLed: boolean;
 }
 
-const normalizeRad = (angle: number) => {
-  const twoPi = Math.PI * 2;
-  let value = angle % twoPi;
-  if (value > Math.PI) value -= twoPi;
-  if (value < -Math.PI) value += twoPi;
-  return value;
-};
-
-const dampAngle = (current: number, target: number, alpha: number) =>
-  normalizeRad(current + normalizeRad(target - current) * alpha);
-
 const OrientationCube: React.FC<OrientationCubeProps> = ({
   roll,
   pitch,
@@ -32,21 +21,25 @@ const OrientationCube: React.FC<OrientationCubeProps> = ({
   unoLed,
 }) => {
   const ref = useRef<THREE.Group>(null!);
+  const targetQuaternionRef = useRef(new THREE.Quaternion());
   const logoTex = useLoader(THREE.TextureLoader, MiraSim);
   logoTex.flipY = false;
 
-  const targetPitch = (pitch * Math.PI) / 180;
-  const targetYaw = (-yaw * Math.PI) / 180;
-  const targetRoll = (roll * Math.PI) / 180;
-
   useFrame((_, delta) => {
     if (!ref.current) return;
+    if (![roll, pitch, yaw].every(Number.isFinite)) return;
 
-    const alpha = 1 - Math.exp(-Math.min(13.0 * delta, 2.0));
+    targetQuaternionRef.current.setFromEuler(
+      new THREE.Euler(
+        (pitch * Math.PI) / 180,
+        (-yaw * Math.PI) / 180,
+        (-roll * Math.PI) / 180,
+        "XYZ",
+      ),
+    );
 
-    ref.current.rotation.x = dampAngle(ref.current.rotation.x, targetPitch, Math.min(alpha * 1.7, 0.95));
-    ref.current.rotation.y = dampAngle(ref.current.rotation.y, targetYaw, Math.min(alpha * 0.55, 0.72));
-    ref.current.rotation.z = dampAngle(ref.current.rotation.z, targetRoll, Math.min(alpha * 1.7, 0.95));
+    const alpha = 1 - Math.exp(-Math.min(9.5 * delta, 2.0));
+    ref.current.quaternion.slerp(targetQuaternionRef.current, Math.min(alpha, 0.92));
   });
 
   return (
