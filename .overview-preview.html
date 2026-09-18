@@ -1,0 +1,8 @@
+<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1.0"></head><body><div id="root"></div><script type="module">
+import React from 'react';
+import {createRoot} from 'react-dom/client';
+import {MiraThemeProvider} from '/src/theme.tsx';
+import Dashboard from '/src/components/Dashboard.tsx';
+import '/src/index.css';
+createRoot(document.getElementById('root')).render(React.createElement(MiraThemeProvider, null, React.createElement(Dashboard, {baseUrl:'http://localhost:9',user:'layout-preview',pass:''})));
+</script></body></html>

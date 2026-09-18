@@ -1,0 +1,17 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import ts from 'typescript';
+const code=ts.transpileModule(fs.readFileSync('src/lib/session.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2020}}).outputText;
+const {readSession,saveSession,sessionUrl}=await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
+const map=new Map();globalThis.sessionStorage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+assert.equal(readSession('',sessionStorage),null);
+const demo=readSession('?demo=1',sessionStorage);saveSession(demo);
+assert.equal(readSession('',sessionStorage).mode,'demo');
+assert.equal(sessionUrl(demo,'http://localhost/?tab=overview'), '/?demo=1');
+const device={mode:'device',creds:{baseUrl:'http://device',user:'test',pass:'test-only'}};
+saveSession(device);assert.deepEqual(readSession('',sessionStorage),device);
+assert.equal(sessionUrl(device,'http://localhost/?demo=1&tab=overview'),'/');
+saveSession(null);assert.equal(readSession('',sessionStorage),null);
+map.set('mira.session','bad-json');assert.equal(readSession('',sessionStorage),null);
+map.set('mira.session',JSON.stringify({mode:'device',creds:{}}));assert.equal(readSession('',sessionStorage),null);
+console.log('PASS: same-tab session restoration, demo back navigation, authenticated route normalization, explicit disconnect, invalid storage');

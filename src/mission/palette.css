@@ -1,0 +1,28 @@
+:root,html[data-theme=light]{--mc-scheme:light;--mc-bg:#f3f6fa;--mc-sidebar:#f7f9fc;--mc-panel:#fff;--mc-soft:#edf2f7;--mc-inset:#e8eef5;--mc-text:#203047;--mc-muted:#52677f;--mc-line:#d6e0ec;--mc-line-strong:#a8bacd;--mc-accent:#167451;--mc-accent-soft:#e0f0e7;--mc-button:#e8eff6;--mc-hover:#dce7f3;--mc-blue:#2866ab;--mc-warning:#965c12}
+html[data-theme=dark]{--mc-scheme:dark;--mc-bg:#0c192b;--mc-sidebar:#091626;--mc-panel:#122339;--mc-soft:#14263d;--mc-inset:#081526;--mc-text:#e8f0f9;--mc-muted:#9fb2c8;--mc-line:#293b54;--mc-line-strong:#40546f;--mc-accent:#c6f58d;--mc-accent-soft:#20332b;--mc-button:#1b304a;--mc-hover:#274462;--mc-blue:#96badb;--mc-warning:#ffcc88}
+html .mission-console,html[data-theme=light] .mission-console,.mission-console .studio-lab{--bg:var(--mc-bg);--sidebar:var(--mc-sidebar);--panel:var(--mc-panel);--panel-soft:var(--mc-soft);--text:var(--mc-text);--muted:var(--mc-muted);--line:var(--mc-line);--accent:var(--mc-accent);--accent-soft:var(--mc-accent-soft);--viewer:var(--mc-inset);--instrument-ring:var(--mc-soft);background:var(--mc-bg);color:var(--mc-text);color-scheme:var(--mc-scheme)}
+.mission-console .studio-lab input,.mission-console .studio-lab select{background:var(--mc-soft);border-color:var(--mc-line-strong);color:var(--mc-text);color-scheme:var(--mc-scheme)}
+.mission-console .studio-lab input::placeholder{color:var(--mc-muted)}
+.mission-console .studio-lab button.primary{background:var(--mc-accent);border-color:var(--mc-accent);color:var(--mc-bg)}
+.mission-console .studio-lab .connection-pill{color:var(--mc-accent);background:var(--mc-accent-soft);border-color:var(--mc-line-strong)}
+.mission-console .studio-lab .comparison-ready,.mission-console .studio-lab .data-stamp strong{color:var(--mc-accent)}
+.mission-console .studio-lab .data-warning strong{color:var(--mc-warning)}
+.mission-console .topbar-right{margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.mission-console .language-switch{display:flex;gap:6px;align-items:center;color:var(--mc-muted)}
+.mission-console .language-switch select{max-width:128px;min-height:36px;font-size:12px;border-radius:6px;padding:6px 8px}
+.mission-console .theme-switch{min-height:36px}
+.mission-nav button>span{white-space:normal;text-align:left;line-height:1.4}
+@media(max-width:650px){.mission-console .topbar-right{width:100%;justify-content:flex-start;gap:8px}.mission-console .topbar-right .theme-switch{padding:8px;min-width:36px}.theme-switch>span{display:none}.mission-console .language-switch select{max-width:106px}.mission-console .studio-lab .page-heading p{max-width:none}}
+
+/* Login and dashboard share the same theme palette. */
+html .mira-login,html[data-theme=light] .mira-login{
+ --mira-bg:var(--mc-bg);--mira-surface:var(--mc-panel);--mira-subtle:var(--mc-soft);--mira-text:var(--mc-text);--mira-muted:var(--mc-muted);--mira-border:var(--mc-line);--mira-accent:var(--mc-accent);--mira-accent-soft:var(--mc-accent-soft);--mira-shadow:0 12px 36px #00000012;
+ --login-bg:var(--mc-bg);--login-text:var(--mc-text);--login-muted:var(--mc-muted);--login-input-bg:var(--mc-soft);--login-input-border:var(--mc-line);--login-input-hover:var(--mc-hover);--login-input-focus:var(--mc-panel);--login-placeholder:var(--mc-muted);--login-caret:var(--mc-accent);--login-button-bg:var(--mc-accent);--login-button-hover-bg:color-mix(in srgb,var(--mc-accent) 88%,var(--mc-text));--login-message-muted:var(--mc-muted);--login-copyright:var(--mc-muted);
+ --theme-toggle-bg:var(--mc-panel);--theme-toggle-border:var(--mc-line);--theme-toggle-text:var(--mc-text);--theme-toggle-hover-border:var(--mc-accent);--theme-focus:var(--mc-accent);
+ background:var(--mc-bg);color:var(--mc-text);color-scheme:var(--mc-scheme)
+}
+.mira-login .login-brand{width:100%;max-width:280px;line-height:1;margin:8px 0 10px}
+.mira-login .login-brand img{display:block;width:100%;height:auto;object-fit:contain}
+html .mira-login input,html[data-theme=light] .mira-login input{border-color:var(--mc-line);box-shadow:none}
+html .mira-login input:focus,html[data-theme=light] .mira-login input:focus{border-color:var(--mc-accent);box-shadow:none}
+html .mira-login form>button:hover:not(:disabled){background:var(--login-button-hover-bg)}

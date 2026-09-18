@@ -13,6 +13,7 @@ export const lerpAngleDeg = (display: number, target: number, alpha: number) => 
 };
 
 export const toFiniteNumber = (value: unknown) => {
+  if (value == null || value === "") return null;
   const next = Number(value);
   return Number.isFinite(next) ? next : null;
 };

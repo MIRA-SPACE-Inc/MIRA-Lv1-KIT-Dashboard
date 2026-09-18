@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import type { FC, KeyboardEvent } from "react";
 import styled, { css, keyframes } from "styled-components";
-import Logo from "../assets/Logo_w.png";
+import { useMiraTheme } from "../theme";
+import ThemeToggle from "./ThemeToggle";
 
 export type Creds = { baseUrl: string; user: string; pass: string };
 interface LoginProps {
@@ -106,19 +107,157 @@ const riseFadeIn = keyframes`
 const FullScreen = styled.div`
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
-  background: #050608;
+  width: 100%;
+  min-height: 100dvh;
+  overflow: auto;
+  background: var(--login-bg, #050608);
+  color: var(--login-text, #e8ecf6);
   display: flex;
   align-items: center;
   justify-content: center;
   isolation: isolate;
+  padding: max(20px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    max(28px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  transition:
+    background 0.35s ease,
+    color 0.35s ease;
+
+  --login-bg: #050608;
+  --login-text: #e8ecf6;
+  --login-muted: rgba(232, 236, 246, 0.56);
+  --login-input-bg: rgba(255, 255, 255, 0.03);
+  --login-input-hover: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.045) 0%,
+      rgba(255, 255, 255, 0.022) 100%
+    ),
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(255, 255, 255, 0.04) 0%,
+      transparent 58%
+    );
+  --login-input-focus: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.024) 100%
+    ),
+    radial-gradient(
+      circle at 20% 10%,
+      rgba(255, 255, 255, 0.045) 0%,
+      transparent 42%
+    );
+  --login-placeholder: rgba(210, 216, 228, 0.5);
+  --login-caret: #ffffff;
+  --login-button-bg: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.038) 0%,
+      rgba(255, 255, 255, 0.016) 100%
+    ),
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(255, 255, 255, 0.05) 0%,
+      transparent 58%
+    );
+  --login-button-hover-bg: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.022) 100%
+    ),
+    radial-gradient(
+      circle at 50% 0%,
+      rgba(255, 255, 255, 0.06) 0%,
+      transparent 58%
+    );
+  --login-message-muted: rgba(202, 212, 228, 0.66);
+  --login-copyright: #ffffff6e;
 
   --inspx-margin-color: #f24822;
   --inspx-padding-color: #0bb658;
   --inspx-size-color: #0070f3;
   --inspx-active-color: #0070f330;
+  --theme-toggle-bg: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.1),
+      rgba(255, 255, 255, 0.035)
+    ),
+    rgba(10, 12, 18, 0.38);
+  --theme-toggle-border: rgba(255, 255, 255, 0.14);
+  --theme-toggle-hover-border: rgba(255, 255, 255, 0.26);
+  --theme-toggle-text: #e8ecf6;
+  --theme-toggle-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
+
+  html[data-theme="light"] & {
+    --login-bg: #c9d7e5;
+    --login-text: #172232;
+    --login-muted: rgba(54, 68, 88, 0.64);
+    --login-input-bg: rgba(255, 255, 255, 0.62);
+    --login-input-hover: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.86) 0%,
+        rgba(246, 249, 253, 0.74) 100%
+      ),
+      radial-gradient(
+        circle at 50% 0%,
+        rgba(76, 141, 255, 0.08) 0%,
+        transparent 58%
+      );
+    --login-input-focus: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.92) 0%,
+        rgba(245, 248, 253, 0.8) 100%
+      ),
+      radial-gradient(
+        circle at 20% 10%,
+        rgba(242, 72, 34, 0.08) 0%,
+        transparent 42%
+      );
+    --login-placeholder: rgba(54, 68, 88, 0.48);
+    --login-caret: #172232;
+    --login-button-bg: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.9) 0%,
+        rgba(238, 243, 250, 0.78) 100%
+      ),
+      radial-gradient(
+        circle at 50% 0%,
+        rgba(76, 141, 255, 0.08) 0%,
+        transparent 58%
+      );
+    --login-button-hover-bg: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.98) 0%,
+        rgba(232, 239, 248, 0.86) 100%
+      ),
+      radial-gradient(
+        circle at 50% 0%,
+        rgba(242, 72, 34, 0.1) 0%,
+        transparent 58%
+      );
+    --login-message-muted: rgba(64, 80, 102, 0.68);
+    --login-copyright: rgba(42, 55, 74, 0.56);
+    --theme-toggle-bg: linear-gradient(
+        180deg,
+        rgba(255, 255, 255, 0.95),
+        rgba(238, 243, 250, 0.76)
+      ),
+      rgba(255, 255, 255, 0.74);
+    --theme-toggle-border: rgba(24, 34, 49, 0.12);
+    --theme-toggle-hover-border: rgba(24, 34, 49, 0.24);
+    --theme-toggle-text: #172232;
+    --theme-toggle-shadow: 0 14px 32px rgba(24, 34, 49, 0.1);
+  }
+`;
+
+const LoginThemeControl = styled.div`
+  position: fixed;
+  top: 22px;
+  right: 22px;
+  z-index: 6;
+
+  @media (max-width: 560px) {
+    top: 14px;
+    right: 14px;
+  }
 `;
 
 const BackgroundScene = styled.div`
@@ -140,6 +279,17 @@ const BaseDark = styled.div`
       rgba(2, 3, 5, 1) 78%
     ),
     linear-gradient(180deg, #050608 0%, #030406 100%);
+
+  html[data-theme="light"] & {
+    background:
+      radial-gradient(
+        circle at 50% 46%,
+        rgba(202, 216, 230, 0.95) 0%,
+        rgba(202, 216, 230, 0.96) 45%,
+        rgba(194, 209, 224, 1) 82%
+      ),
+      linear-gradient(180deg, #cbd9e6 0%, #c4d2e0 100%);
+  }
 `;
 
 const GlowOne = styled.div`
@@ -159,6 +309,16 @@ const GlowOne = styled.div`
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+
+  html[data-theme="light"] & {
+    background: radial-gradient(
+      circle at 56% 44%,
+      rgba(242, 72, 34, 0.08) 0%,
+      rgba(242, 72, 34, 0.035) 16%,
+      transparent 34%
+    );
+    mix-blend-mode: multiply;
   }
 `;
 
@@ -180,6 +340,16 @@ const GlowTwo = styled.div`
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
+
+  html[data-theme="light"] & {
+    background: radial-gradient(
+      circle at 44% 56%,
+      rgba(0, 112, 243, 0.08) 0%,
+      rgba(0, 112, 243, 0.035) 16%,
+      transparent 34%
+    );
+    mix-blend-mode: multiply;
+  }
 `;
 
 const GlowThree = styled.div`
@@ -197,6 +367,10 @@ const GlowThree = styled.div`
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+
+  html[data-theme="light"] & {
+    opacity: 0;
   }
 `;
 
@@ -220,6 +394,25 @@ const GridLayer = styled.div`
       transparent 100px
     );
   background-position: 0 0;
+
+  html[data-theme="light"] & {
+    opacity: 0.62;
+    background-image:
+      repeating-linear-gradient(
+        to right,
+        rgba(35, 51, 74, 0.11) 0,
+        rgba(35, 51, 74, 0.11) 1px,
+        transparent 1px,
+        transparent 100px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        rgba(35, 51, 74, 0.11) 0,
+        rgba(35, 51, 74, 0.11) 1px,
+        transparent 1px,
+        transparent 100px
+      );
+  }
 `;
 
 const GridLayerFine = styled.div`
@@ -242,6 +435,25 @@ const GridLayerFine = styled.div`
       transparent 10px
     );
   background-position: 0 0;
+
+  html[data-theme="light"] & {
+    opacity: 0.44;
+    background-image:
+      repeating-linear-gradient(
+        to right,
+        rgba(35, 51, 74, 0.055) 0,
+        rgba(35, 51, 74, 0.055) 1px,
+        transparent 1px,
+        transparent 10px
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        rgba(35, 51, 74, 0.055) 0,
+        rgba(35, 51, 74, 0.055) 1px,
+        transparent 1px,
+        transparent 10px
+      );
+  }
 `;
 
 const CenterBloom = styled.div`
@@ -265,6 +477,10 @@ const CenterBloom = styled.div`
       transparent 22%
     );
   mix-blend-mode: screen;
+
+  html[data-theme="light"] & {
+    background: none;
+  }
 `;
 
 const Vignette = styled.div`
@@ -278,6 +494,16 @@ const Vignette = styled.div`
     rgba(0, 0, 0, 0.46) 72%,
     rgba(0, 0, 0, 0.88) 100%
   );
+
+  html[data-theme="light"] & {
+    background: radial-gradient(
+      circle at center,
+      transparent 0%,
+      transparent 34%,
+      rgba(105, 122, 145, 0.09) 68%,
+      rgba(105, 122, 145, 0.18) 100%
+    );
+  }
 `;
 
 const NoiseLayer = styled.div`
@@ -290,21 +516,42 @@ const NoiseLayer = styled.div`
   );
   background-size: 4px 4px;
   mix-blend-mode: soft-light;
+
+  html[data-theme="light"] & {
+    opacity: 0.04;
+    background-image: radial-gradient(
+      rgba(16, 26, 40, 0.55) 0.45px,
+      transparent 0.45px
+    );
+    mix-blend-mode: multiply;
+  }
 `;
 
 const Content = styled.div`
   position: relative;
   z-index: 2;
   width: 100%;
+  min-height: calc(100dvh - 56px);
   display: grid;
   place-items: center;
+  padding: 64px 0 36px;
+
+  @media (max-width: 560px) {
+    min-height: calc(100dvh - 44px);
+    padding: 58px 0 42px;
+  }
 `;
 
 const SplashImage = styled.img<{ fadeOut?: boolean }>`
-  width: 96px;
+  width: min(70vw, 360px);
+  height: auto;
   opacity: ${({ fadeOut }) => (fadeOut ? 0 : 1)};
   transition: opacity 0.5s ease;
   filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.08));
+
+  html[data-theme="light"] & {
+    filter: none;
+  }
 `;
 
 const Form = styled.form`
@@ -316,7 +563,7 @@ const Form = styled.form`
 
 const Wrapper = styled.div`
   position: relative;
-  width: min(88vw, 320px);
+  width: min(100%, 360px);
   padding: 1rem 0.65rem;
   border-radius: 20px;
   background: transparent;
@@ -328,14 +575,20 @@ const Wrapper = styled.div`
   opacity: 0;
   transform: translate3d(0, 28px, 0);
   animation: ${riseFadeIn} 700ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+
+  @media (max-width: 420px) {
+    width: 100%;
+    padding: 0.75rem 0;
+  }
 `;
 
 const CardTitle = styled.h1`
   font-family: "helvetica" !important;
   margin: 0px;
-  font-size: 30px;
+  font-size: clamp(26px, 8vw, 30px);
   /* letter-spacing: 0.7em; */
   color: rgb(232, 236, 246);
+  color: var(--login-text);
   font-weight: 600;
   text-align: center;
 `;
@@ -345,6 +598,7 @@ const CardTitle1 = styled.h2`
   margin: 0 0 0px;
   font-size: 10px;
   color: rgb(232, 236, 246);
+  color: var(--login-text);
   font-weight: 600;
   text-align: center;
 `;
@@ -353,57 +607,39 @@ const CardTitle2 = styled.h3`
   font-size: 10px;
   text-transform: uppercase;
   color: rgba(232, 236, 246, 0.547);
+  color: var(--login-muted);
   font-weight: 600;
   text-align: center;
 `;
 
 const Input = styled.input`
-  width: 70%;
+  width: min(100%, 260px);
   padding: 0.82rem 0.95rem;
   margin-bottom: 0.7rem;
   border-radius: 15px;
-  border: 1px solid rgba(255, 255, 255, 0);
-  background: rgba(255, 255, 255, 0.03) 0%;
-  color: #f5f7fb;
+  border: 1px solid var(--login-input-border, rgba(255, 255, 255, 0));
+  background: var(--login-input-bg);
+  color: var(--login-text);
   font-size: 0.74rem;
+  min-height: 42px;
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease,
     background 0.2s ease,
     transform 0.2s ease;
-  caret-color: #ffffff;
+  caret-color: var(--login-caret);
 
   &::placeholder {
-    color: rgba(210, 216, 228, 0.5);
+    color: var(--login-placeholder);
   }
 
   &:hover {
-    background:
-      linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.045) 0%,
-        rgba(255, 255, 255, 0.022) 100%
-      ),
-      radial-gradient(
-        circle at 50% 0%,
-        rgba(255, 255, 255, 0.04) 0%,
-        transparent 58%
-      );
+    background: var(--login-input-hover);
   }
 
   &:focus {
     transform: translateY(-1px);
-    background:
-      linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.05) 0%,
-        rgba(255, 255, 255, 0.024) 100%
-      ),
-      radial-gradient(
-        circle at 20% 10%,
-        rgba(255, 255, 255, 0.045) 0%,
-        transparent 42%
-      );
+    background: var(--login-input-focus);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.04),
       0 0 0 1px rgba(255, 255, 255, 0.035),
@@ -411,27 +647,34 @@ const Input = styled.input`
       0 0 24px rgba(255, 72, 132, 0.04),
       0 0 20px rgba(74, 104, 255, 0.03);
   }
+
+  html[data-theme="light"] & {
+    --login-input-border: rgba(24, 34, 49, 0.1);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.72),
+      0 10px 28px rgba(24, 34, 49, 0.055);
+
+    &:focus {
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.82),
+        0 0 0 1px rgba(76, 141, 255, 0.18),
+        0 14px 34px rgba(24, 34, 49, 0.075);
+    }
+  }
 `;
 
 const Button = styled.button<{ disabled?: boolean }>`
-  width: 60%;
+  width: min(100%, 230px);
   padding: 0.82rem 0.95rem;
   margin-top: 0.45rem;
   border-radius: 999px;
   font-size: 0.73rem;
+  min-height: 42px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(255, 255, 255, 0.038) 0%,
-      rgba(255, 255, 255, 0.016) 100%
-    ),
-    radial-gradient(
-      circle at 50% 0%,
-      rgba(255, 255, 255, 0.05) 0%,
-      transparent 58%
-    );
+  border: 1px solid var(--login-button-border, rgba(255, 255, 255, 0.06));
+  background: var(--login-button-bg);
+  color: var(--login-text);
   backdrop-filter: blur(10px) saturate(108%);
   -webkit-backdrop-filter: blur(10px) saturate(108%);
   box-shadow:
@@ -451,22 +694,19 @@ const Button = styled.button<{ disabled?: boolean }>`
           &:hover {
             transform: translateY(-1px);
             /* border-color: rgba(255, 255, 255, 0.15); */
-            background:
-              linear-gradient(
-                180deg,
-                rgba(255, 255, 255, 0.05) 0%,
-                rgba(255, 255, 255, 0.022) 100%
-              ),
-              radial-gradient(
-                circle at 50% 0%,
-                rgba(255, 255, 255, 0.06) 0%,
-                transparent 58%
-              );
+            background: var(--login-button-hover-bg);
             box-shadow:
               inset 0 1px 0 rgba(255, 255, 255, 0.05),
               0 8px 24px rgba(0, 0, 0, 0.16);
           }
         `}
+
+  html[data-theme="light"] & {
+    --login-button-border: rgba(24, 34, 49, 0.12);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.78),
+      0 12px 30px rgba(24, 34, 49, 0.08);
+  }
 `;
 
 const Message = styled.div<{ tone?: "ok" | "error" | "muted" }>`
@@ -477,10 +717,10 @@ const Message = styled.div<{ tone?: "ok" | "error" | "muted" }>`
   text-align: center;
   color: ${({ tone }) =>
     tone === "ok"
-      ? "#9af0c7"
+      ? "var(--mc-accent)"
       : tone === "error"
         ? "#ff8b98"
-        : "rgba(202, 212, 228, 0.66)"};
+        : "var(--login-message-muted)"};
   transition: opacity 0.2s ease;
 `;
 
@@ -496,6 +736,12 @@ const Badge = styled.div`
   border: 1px solid rgba(255, 218, 121, 0.18);
   backdrop-filter: blur(10px);
   letter-spacing: 0.04em;
+
+  html[data-theme="light"] & {
+    color: #785200;
+    background: rgba(255, 197, 64, 0.16);
+    border-color: rgba(158, 110, 0, 0.18);
+  }
 `;
 
 const PostSplashScreen = styled.div<{ show: boolean }>`
@@ -503,7 +749,7 @@ const PostSplashScreen = styled.div<{ show: boolean }>`
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgba(0, 0, 0, 0.55);
+  background: var(--login-bg);
   backdrop-filter: blur(6px);
   opacity: ${({ show }) => (show ? 1 : 0)};
   pointer-events: ${({ show }) => (show ? "auto" : "none")};
@@ -535,10 +781,13 @@ const Copyright = styled.p`
   left: 50%;
   margin: 0;
   font-size: 0.5rem;
-  color: #ffffff6e;
+  color: var(--login-copyright);
   z-index: 3;
   pointer-events: none;
   white-space: nowrap;
+  max-width: calc(100vw - 28px);
+  overflow: hidden;
+  text-overflow: ellipsis;
 
   opacity: 0;
   transform: translate(-50%, 28px);
@@ -548,6 +797,8 @@ const Copyright = styled.p`
 
 /* ---------------- Components ---------------- */
 export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
+  const { theme } = useMiraTheme();
+  const logo = `/branding/MIRA_${theme === "dark" ? "W" : "B"}.png`;
   const [baseUrl, setBaseUrl] = useState("");
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
@@ -629,15 +880,10 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
 
   return (
     <>
-      <Wrapper>
-        <CardTitle>M&emsp; &emsp;I&emsp; &emsp;R&emsp; &emsp;A</CardTitle>
-        <CardTitle1>
-          S&ensp; p&ensp; a&ensp; c&ensp; e &ensp;&nbsp; F&ensp; o&ensp; u&ensp;
-          n&ensp; d&ensp; r&ensp; y
-        </CardTitle1>
-        <CardTitle2>
-          M&ensp;I&ensp;S&ensp;S&ensp;I&ensp;O&ensp;N&emsp;C&nbsp;O&nbsp;N&nbsp;T&nbsp;R&nbsp;O&nbsp;L
-        </CardTitle2>
+      <Wrapper className="login-card">
+        <CardTitle className="login-brand"><img src={logo} alt="MIRA SPACE" /></CardTitle>
+        <CardTitle1 className="login-subtitle">MISSION CONTROL</CardTitle1>
+        <CardTitle2 className="login-description">위성과 연결하고, 미션을 시작하세요.</CardTitle2>
 
         <Form
           onSubmit={(e) => {
@@ -646,20 +892,20 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
           }}
         >
           <Input
-            placeholder="IP or API URL"
+            aria-label="장비 주소" autoComplete="url" placeholder="장비 IP 또는 API 주소"
             value={baseUrl}
             onChange={(e) => setBaseUrl(e.currentTarget.value)}
             onKeyDown={onEnterKey}
           />
           <Input
-            placeholder="Satellite ID"
+            aria-label="위성 ID" autoComplete="username" placeholder="위성 ID"
             value={user}
             onChange={(e) => setUser(e.currentTarget.value)}
             onKeyDown={onEnterKey}
           />
           <Input
             type="password"
-            placeholder="Satellite Password"
+            aria-label="위성 비밀번호" autoComplete="current-password" placeholder="위성 비밀번호"
             value={pass}
             onChange={(e) => setPass(e.currentTarget.value)}
             onKeyDown={onEnterKey}
@@ -694,7 +940,7 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
       </Wrapper>
 
       <PostSplashScreen show={postSplashShow}>
-        <SplashImage src={Logo} alt="Logo" />
+        <SplashImage src={logo} alt="MIRA SPACE" />
       </PostSplashScreen>
     </>
   );
@@ -713,6 +959,8 @@ console.log(
 );
 
 export const SplashLogin: FC<LoginProps> = ({ onLogin }) => {
+  const { theme } = useMiraTheme();
+  const logo = `/branding/MIRA_${theme === "dark" ? "W" : "B"}.png`;
   const [showSplash, setShowSplash] = useState(true);
   const [fadeOut, setFadeOut] = useState(false);
 
@@ -727,8 +975,12 @@ export const SplashLogin: FC<LoginProps> = ({ onLogin }) => {
   }, []);
 
   return (
-    <FullScreen>
-      <BackgroundScene>
+    <FullScreen className="mira-login">
+      <LoginThemeControl>
+        <ThemeToggle />
+      </LoginThemeControl>
+
+      <BackgroundScene className="login-background">
         <BaseDark />
         <GlowOne />
         <GlowTwo />
@@ -742,7 +994,7 @@ export const SplashLogin: FC<LoginProps> = ({ onLogin }) => {
 
       <Content>
         {showSplash ? (
-          <SplashImage src={Logo} alt="Logo" fadeOut={fadeOut} />
+          <SplashImage src={logo} alt="MIRA SPACE" fadeOut={fadeOut} />
         ) : (
           <LoginForm onLogin={onLogin} />
         )}

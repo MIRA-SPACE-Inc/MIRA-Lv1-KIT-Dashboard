@@ -1,0 +1,149 @@
+[
+  {
+    "version": 1,
+    "type": "telemetry",
+    "satellite": {
+      "id": "MIRA-A01",
+      "role": "A",
+      "firmware": "proposal-1",
+      "uptimeMs": 12000,
+      "sequence": 60,
+      "measuredAt": 1789660000000,
+      "clockSynced": false,
+      "valid": true,
+      "attitude": {
+        "value": {
+          "roll": 0,
+          "pitch": 0,
+          "yaw": 0,
+          "quaternion": [
+            0,
+            0,
+            0,
+            1
+          ],
+          "calibrated": true
+        },
+        "valid": true,
+        "measuredAt": 1789660000000,
+        "deviceTime": 12000
+      },
+      "battery": {
+        "value": {
+          "voltage": 3.9,
+          "percent": 75
+        },
+        "valid": true,
+        "measuredAt": 1789660000000,
+        "deviceTime": 12000
+      },
+      "environment": {
+        "value": {
+          "temperature": 24,
+          "humidity": 45,
+          "pressure": 1013,
+          "sensor": "BME280"
+        },
+        "valid": true,
+        "measuredAt": 1789660000000,
+        "deviceTime": 12000
+      },
+      "distance": {
+        "value": 0.8,
+        "valid": true,
+        "measuredAt": 1789660000000,
+        "deviceTime": 12000
+      },
+      "cds": {
+        "value": [
+          60,
+          62,
+          61,
+          60
+        ],
+        "valid": true,
+        "measuredAt": 1789660000000,
+        "deviceTime": 12000
+      },
+      "spectrum": {
+        "value": {
+          "bands": [
+            450,
+            620,
+            780,
+            880,
+            950,
+            900,
+            820,
+            680
+          ],
+          "clear": 6080,
+          "nir": 260,
+          "gain": 1,
+          "integrationMs": 100,
+          "saturated": false,
+          "source": "daylight",
+          "flickerHz": null,
+          "flickerValid": false
+        },
+        "valid": true,
+        "measuredAt": 1789660000000,
+        "deviceTime": 12000
+      },
+      "camera": {
+        "state": "idle"
+      },
+      "missionStage": "rendezvous"
+    }
+  },
+  {
+    "version": 1,
+    "type": "status",
+    "network": {
+      "staIp": "192.168.1.50",
+      "apActive": true,
+      "apClients": 0
+    },
+    "ble": {
+      "state": "confirm",
+      "peerId": "MIRA-B02",
+      "rssi": -54,
+      "confirmed": false
+    }
+  },
+  {
+    "version": 1,
+    "type": "command",
+    "commandId": "cmd-example-1",
+    "action": "capture",
+    "target": "A",
+    "args": {
+      "resolution": "1024×768"
+    },
+    "requestedAt": 1789660000000
+  },
+  {
+    "version": 1,
+    "type": "ack",
+    "commandId": "cmd-example-1",
+    "status": "ack",
+    "message": "capture accepted"
+  },
+  {
+    "version": 1,
+    "type": "ack",
+    "commandId": "cmd-example-1",
+    "status": "complete",
+    "message": "file ready"
+  },
+  {
+    "version": 1,
+    "type": "photo",
+    "commandId": "cmd-example-1",
+    "satelliteId": "MIRA-A01",
+    "fileId": "photo-001",
+    "capturedAt": 1789660000400,
+    "distance": 0.8,
+    "url": "http://192.168.1.50/photos/photo-001.jpg"
+  }
+]

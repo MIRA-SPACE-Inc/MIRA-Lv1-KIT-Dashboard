@@ -214,3 +214,9 @@ Vite	    6.x	                              6.x 최신
 
 **© 2025 Mira Space Inc. *All Rights Reserved.**
 </div>
+
+## Launchpad Level 1 Dashboard
+
+[실행·Demo·ESP32 연동 안내](docs/LAUNCHPAD.md) · [통신 JSON 예시](docs/protocol-examples.json) · [검증 기록](docs/VALIDATION.md)
+
+Run `npm run dev` and open `http://localhost:5173/?demo=1`. Run `npm run test:mission` for deterministic BLE and mission validation.
