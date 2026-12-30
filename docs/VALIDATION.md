@@ -6,7 +6,7 @@
 
 - `npm run test:mission`: 통과. 1m/0.5초 접근, 1.2m/1초 해제, 사용자 확인, 등록 ID·그룹·서비스 차단, 거리 무효·갱신 보류, 3초 stale·5초 timeout·3초 재시도, 8개 미션 성공 조건 및 중지, 명령 실패·타임아웃, 분광 조건 불일치·오래된 기준, AP 대기 상태, BMP280 습도 미지원.
 - 확장 메시지: ID·sequence·잘못된 형식 거부, 본체 무효값의 하위 센서 전파, 촬영 완료 ACK와 이미지 검증 분리, 명령 발행 당시 미션과 사진 연결을 검증했습니다.
-- `node scripts/check-session.mjs`: 통과. 같은 탭 세션 복원, Demo 뒤로가기, 인증 경로 정규화, 명시적 연결 해제, 잘못된 저장값.
+- `node scripts/check-session.mjs`: 통과. 장치 우선 진입, ?demo=1은 로그인 화면 표시, ?login=1 로그인 화면 강제, 같은 탭 장치 세션 복원, 인증 경로 정규화, 명시적 연결 해제, 잘못된 저장값, 위성 주소 탐색 순서 및 프로브.
 - `node scripts/check-attitude.mjs`: 통과. 각도 래핑, 센서 방향, 각속도 적분, 결측, 중첩 데이터, GLB 무결성.
 - `npm run build`: TypeScript 및 Vite 빌드 통과. 기존 Three.js 등 포함 번들에 500KB 초과 경고가 있습니다.
 - 추가 모듈 및 MissionConsole 대상 ESLint: 오류 0개. Fast Refresh export 및 ref 기반 장기 구독 effect 관련 경고 4개가 남아 있습니다.

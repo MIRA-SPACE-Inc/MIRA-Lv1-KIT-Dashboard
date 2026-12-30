@@ -4,7 +4,7 @@ export type MiraTheme = 'light' | 'dark';
 export type ThemePreference = MiraTheme | 'system';
 interface ThemeContextValue { theme: MiraTheme; preference: ThemePreference; setPreference: (value: ThemePreference) => void; toggleTheme: () => void }
 const ThemeContext = createContext<ThemeContextValue | null>(null);
-const initial = (): ThemePreference => { try { const v = localStorage.getItem('mira.theme'); if (v === 'light' || v === 'dark' || v === 'system') return v; } catch {} return 'system'; };
+const initial = (): ThemePreference => { try { const v = localStorage.getItem('mira.theme'); if (v === 'light' || v === 'dark' || v === 'system') return v; } catch {} return 'dark'; };
 export const MiraThemeProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const [preference, setPreference] = useState<ThemePreference>(initial);
   const [system, setSystem] = useState<MiraTheme>(() => matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');

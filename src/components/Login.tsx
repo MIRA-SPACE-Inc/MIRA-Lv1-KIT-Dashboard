@@ -3,31 +3,16 @@ import type { FC, KeyboardEvent } from "react";
 import styled, { css, keyframes } from "styled-components";
 import { useMiraTheme } from "../theme";
 import ThemeToggle from "./ThemeToggle";
+import { tx, useLanguage } from "../i18n";
+import { saveLastBaseUrl, findSatellite } from "../lib/session";
+import type { ProbeFailureReason } from "../lib/session";
 
 export type Creds = { baseUrl: string; user: string; pass: string };
 interface LoginProps {
   onLogin: (creds: Creds) => void;
 }
 
-const ENV: any = (import.meta as any)?.env ?? {};
-const pick = (v: any) =>
-  String(v ?? "")
-    .trim()
-    .toLowerCase();
-const isTrue = (v: any) => ["true", "1", "yes", "on"].includes(pick(v));
-
-const ENABLE_MASTER = isTrue(ENV.VITE_ENABLE_MASTER_BACKDOOR);
-const MASTER_BASEURL = String(ENV.VITE_MASTER_BASEURL ?? "").trim();
-const MASTER_USER = String(ENV.VITE_MASTER_USER ?? "").trim();
-const MASTER_PASS = String(ENV.VITE_MASTER_PASS ?? "");
-
 /* ---------------- Helpers ---------------- */
-function ctEq(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
-}
 const addProto = (s: string) => (/^https?:\/\//i.test(s) ? s : `http://${s}`);
 
 const urlKey = (s: string) => {
@@ -37,31 +22,7 @@ const urlKey = (s: string) => {
   return `${u.protocol}//${host}:${port}`;
 };
 
-function isMasterMatch(baseUrl: string, user: string, pass: string) {
-  if (!ENABLE_MASTER) return false;
-  if (!MASTER_BASEURL || !MASTER_USER || !MASTER_PASS) return false;
-
-  const A = urlKey(baseUrl);
-  const B = urlKey(MASTER_BASEURL);
-
-  const userIn = String(user).trim();
-  const passIn = String(pass).trim();
-
-  return ctEq(A, B) && ctEq(userIn, MASTER_USER) && ctEq(passIn, MASTER_PASS);
-}
-
 const normalizeBase = (baseUrl: string) => urlKey(baseUrl);
-
-const masterFromStorage = () => {
-  try {
-    const token = localStorage.getItem("mira.token") || "";
-    return (
-      localStorage.getItem("mira.master") === "1" || token.startsWith("master-")
-    );
-  } catch {
-    return false;
-  }
-};
 
 /* ---------------- Background Animations ---------------- */
 const driftA = keyframes`
@@ -122,9 +83,9 @@ const FullScreen = styled.div`
     background 0.35s ease,
     color 0.35s ease;
 
-  --login-bg: #050608;
-  --login-text: #e8ecf6;
-  --login-muted: rgba(232, 236, 246, 0.56);
+  --login-bg: #0a0a0a;
+  --login-text: #f5f5f4;
+  --login-muted: #a3a3a3;
   --login-input-bg: rgba(255, 255, 255, 0.03);
   --login-input-hover: linear-gradient(
       180deg,
@@ -146,7 +107,7 @@ const FullScreen = styled.div`
       rgba(255, 255, 255, 0.045) 0%,
       transparent 42%
     );
-  --login-placeholder: rgba(210, 216, 228, 0.5);
+  --login-placeholder: #737373;
   --login-caret: #ffffff;
   --login-button-bg: linear-gradient(
       180deg,
@@ -168,8 +129,8 @@ const FullScreen = styled.div`
       rgba(255, 255, 255, 0.06) 0%,
       transparent 58%
     );
-  --login-message-muted: rgba(202, 212, 228, 0.66);
-  --login-copyright: #ffffff6e;
+  --login-message-muted: #a3a3a3;
+  --login-copyright: #737373;
 
   --inspx-margin-color: #f24822;
   --inspx-padding-color: #0bb658;
@@ -183,13 +144,13 @@ const FullScreen = styled.div`
     rgba(10, 12, 18, 0.38);
   --theme-toggle-border: rgba(255, 255, 255, 0.14);
   --theme-toggle-hover-border: rgba(255, 255, 255, 0.26);
-  --theme-toggle-text: #e8ecf6;
+  --theme-toggle-text: #f5f5f4;
   --theme-toggle-shadow: 0 10px 24px rgba(0, 0, 0, 0.18);
 
   html[data-theme="light"] & {
-    --login-bg: #c9d7e5;
-    --login-text: #172232;
-    --login-muted: rgba(54, 68, 88, 0.64);
+    --login-bg: #f4f4f2;
+    --login-text: #171717;
+    --login-muted: #525252;
     --login-input-bg: rgba(255, 255, 255, 0.62);
     --login-input-hover: linear-gradient(
         180deg,
@@ -198,7 +159,7 @@ const FullScreen = styled.div`
       ),
       radial-gradient(
         circle at 50% 0%,
-        rgba(76, 141, 255, 0.08) 0%,
+        rgba(59, 130, 246, 0.07) 0%,
         transparent 58%
       );
     --login-input-focus: linear-gradient(
@@ -208,11 +169,11 @@ const FullScreen = styled.div`
       ),
       radial-gradient(
         circle at 20% 10%,
-        rgba(242, 72, 34, 0.08) 0%,
+        rgba(139, 92, 246, 0.07) 0%,
         transparent 42%
       );
-    --login-placeholder: rgba(54, 68, 88, 0.48);
-    --login-caret: #172232;
+    --login-placeholder: #8a8a8a;
+    --login-caret: #171717;
     --login-button-bg: linear-gradient(
         180deg,
         rgba(255, 255, 255, 0.9) 0%,
@@ -220,7 +181,7 @@ const FullScreen = styled.div`
       ),
       radial-gradient(
         circle at 50% 0%,
-        rgba(76, 141, 255, 0.08) 0%,
+        rgba(59, 130, 246, 0.07) 0%,
         transparent 58%
       );
     --login-button-hover-bg: linear-gradient(
@@ -230,21 +191,21 @@ const FullScreen = styled.div`
       ),
       radial-gradient(
         circle at 50% 0%,
-        rgba(242, 72, 34, 0.1) 0%,
+        rgba(139, 92, 246, 0.08) 0%,
         transparent 58%
       );
-    --login-message-muted: rgba(64, 80, 102, 0.68);
-    --login-copyright: rgba(42, 55, 74, 0.56);
+    --login-message-muted: #525252;
+    --login-copyright: #8a8a8a;
     --theme-toggle-bg: linear-gradient(
         180deg,
         rgba(255, 255, 255, 0.95),
         rgba(238, 243, 250, 0.76)
       ),
       rgba(255, 255, 255, 0.74);
-    --theme-toggle-border: rgba(24, 34, 49, 0.12);
-    --theme-toggle-hover-border: rgba(24, 34, 49, 0.24);
-    --theme-toggle-text: #172232;
-    --theme-toggle-shadow: 0 14px 32px rgba(24, 34, 49, 0.1);
+    --theme-toggle-border: rgba(0, 0, 0, 0.12);
+    --theme-toggle-hover-border: rgba(0, 0, 0, 0.24);
+    --theme-toggle-text: #171717;
+    --theme-toggle-shadow: 0 14px 32px rgba(0, 0, 0, 0.1);
   }
 `;
 
@@ -274,21 +235,21 @@ const BaseDark = styled.div`
   background:
     radial-gradient(
       circle at 50% 48%,
-      rgba(18, 20, 28, 0.95) 0%,
-      rgba(7, 8, 12, 0.98) 42%,
-      rgba(2, 3, 5, 1) 78%
+      rgba(26, 26, 26, 0.95) 0%,
+      rgba(11, 11, 11, 0.98) 42%,
+      rgba(10, 10, 10, 1) 78%
     ),
-    linear-gradient(180deg, #050608 0%, #030406 100%);
+    linear-gradient(180deg, #0b0b0b 0%, #0a0a0a 100%);
 
   html[data-theme="light"] & {
     background:
       radial-gradient(
         circle at 50% 46%,
-        rgba(202, 216, 230, 0.95) 0%,
-        rgba(202, 216, 230, 0.96) 45%,
-        rgba(194, 209, 224, 1) 82%
+        rgba(250, 250, 249, 0.95) 0%,
+        rgba(244, 244, 242, 0.96) 45%,
+        rgba(239, 239, 237, 1) 82%
       ),
-      linear-gradient(180deg, #cbd9e6 0%, #c4d2e0 100%);
+      linear-gradient(180deg, #f4f4f2 0%, #efefed 100%);
   }
 `;
 
@@ -297,8 +258,8 @@ const GlowOne = styled.div`
   inset: -14%;
   background: radial-gradient(
     circle at 56% 44%,
-    rgba(242, 72, 34, 0.12) 0%,
-    rgba(242, 72, 34, 0.06) 16%,
+    rgba(139, 92, 246, 0.10) 0%,
+    rgba(139, 92, 246, 0.05) 16%,
     transparent 34%
   );
   filter: blur(78px);
@@ -314,8 +275,8 @@ const GlowOne = styled.div`
   html[data-theme="light"] & {
     background: radial-gradient(
       circle at 56% 44%,
-      rgba(242, 72, 34, 0.08) 0%,
-      rgba(242, 72, 34, 0.035) 16%,
+      rgba(139, 92, 246, 0.07) 0%,
+      rgba(139, 92, 246, 0.03) 16%,
       transparent 34%
     );
     mix-blend-mode: multiply;
@@ -327,8 +288,8 @@ const GlowTwo = styled.div`
   inset: -16%;
   background: radial-gradient(
     circle at 44% 56%,
-    rgba(0, 112, 243, 0.11) 0%,
-    rgba(0, 112, 243, 0.05) 16%,
+    rgba(59, 130, 246, 0.10) 0%,
+    rgba(59, 130, 246, 0.05) 16%,
     transparent 34%
   );
   filter: blur(88px);
@@ -344,8 +305,8 @@ const GlowTwo = styled.div`
   html[data-theme="light"] & {
     background: radial-gradient(
       circle at 44% 56%,
-      rgba(0, 112, 243, 0.08) 0%,
-      rgba(0, 112, 243, 0.035) 16%,
+      rgba(59, 130, 246, 0.07) 0%,
+      rgba(59, 130, 246, 0.03) 16%,
       transparent 34%
     );
     mix-blend-mode: multiply;
@@ -400,15 +361,15 @@ const GridLayer = styled.div`
     background-image:
       repeating-linear-gradient(
         to right,
-        rgba(35, 51, 74, 0.11) 0,
-        rgba(35, 51, 74, 0.11) 1px,
+        rgba(0, 0, 0, 0.11) 0,
+        rgba(0, 0, 0, 0.11) 1px,
         transparent 1px,
         transparent 100px
       ),
       repeating-linear-gradient(
         to bottom,
-        rgba(35, 51, 74, 0.11) 0,
-        rgba(35, 51, 74, 0.11) 1px,
+        rgba(0, 0, 0, 0.11) 0,
+        rgba(0, 0, 0, 0.11) 1px,
         transparent 1px,
         transparent 100px
       );
@@ -441,15 +402,15 @@ const GridLayerFine = styled.div`
     background-image:
       repeating-linear-gradient(
         to right,
-        rgba(35, 51, 74, 0.055) 0,
-        rgba(35, 51, 74, 0.055) 1px,
+        rgba(0, 0, 0, 0.055) 0,
+        rgba(0, 0, 0, 0.055) 1px,
         transparent 1px,
         transparent 10px
       ),
       repeating-linear-gradient(
         to bottom,
-        rgba(35, 51, 74, 0.055) 0,
-        rgba(35, 51, 74, 0.055) 1px,
+        rgba(0, 0, 0, 0.055) 0,
+        rgba(0, 0, 0, 0.055) 1px,
         transparent 1px,
         transparent 10px
       );
@@ -468,12 +429,12 @@ const CenterBloom = styled.div`
     ),
     radial-gradient(
       circle at 56% 44%,
-      rgba(242, 72, 34, 0.08) 0%,
+      rgba(139, 92, 246, 0.07) 0%,
       transparent 22%
     ),
     radial-gradient(
       circle at 44% 56%,
-      rgba(0, 112, 243, 0.07) 0%,
+      rgba(59, 130, 246, 0.06) 0%,
       transparent 22%
     );
   mix-blend-mode: screen;
@@ -500,8 +461,8 @@ const Vignette = styled.div`
       circle at center,
       transparent 0%,
       transparent 34%,
-      rgba(105, 122, 145, 0.09) 68%,
-      rgba(105, 122, 145, 0.18) 100%
+      rgba(0, 0, 0, 0.09) 68%,
+      rgba(0, 0, 0, 0.18) 100%
     );
   }
 `;
@@ -520,7 +481,7 @@ const NoiseLayer = styled.div`
   html[data-theme="light"] & {
     opacity: 0.04;
     background-image: radial-gradient(
-      rgba(16, 26, 40, 0.55) 0.45px,
+      rgba(0, 0, 0, 0.55) 0.45px,
       transparent 0.45px
     );
     mix-blend-mode: multiply;
@@ -583,21 +544,21 @@ const Wrapper = styled.div`
 `;
 
 const CardTitle = styled.h1`
-  font-family: "helvetica" !important;
+  font-family: Inter, "Pretendard Variable", Pretendard, system-ui, sans-serif;
   margin: 0px;
   font-size: clamp(26px, 8vw, 30px);
   /* letter-spacing: 0.7em; */
-  color: rgb(232, 236, 246);
+  color: rgb(245, 245, 244);
   color: var(--login-text);
   font-weight: 600;
   text-align: center;
 `;
 const CardTitle1 = styled.h2`
-  font-family: "helvetica" !important;
+  font-family: Inter, "Pretendard Variable", Pretendard, system-ui, sans-serif;
   text-transform: uppercase;
   margin: 0 0 0px;
   font-size: 10px;
-  color: rgb(232, 236, 246);
+  color: rgb(245, 245, 244);
   color: var(--login-text);
   font-weight: 600;
   text-align: center;
@@ -606,22 +567,22 @@ const CardTitle2 = styled.h3`
   margin: 0 0 12px;
   font-size: 10px;
   text-transform: uppercase;
-  color: rgba(232, 236, 246, 0.547);
+  color: rgba(163, 163, 163, 0.9);
   color: var(--login-muted);
   font-weight: 600;
   text-align: center;
 `;
 
 const Input = styled.input`
-  width: min(100%, 260px);
+  width: min(100%, 320px);
   padding: 0.82rem 0.95rem;
   margin-bottom: 0.7rem;
-  border-radius: 15px;
+  border-radius: 13px;
   border: 1px solid var(--login-input-border, rgba(255, 255, 255, 0));
   background: var(--login-input-bg);
   color: var(--login-text);
-  font-size: 0.74rem;
-  min-height: 42px;
+  font-size: 15px;
+  min-height: 50px;
   transition:
     border-color 0.2s ease,
     box-shadow 0.2s ease,
@@ -644,37 +605,37 @@ const Input = styled.input`
       inset 0 1px 0 rgba(255, 255, 255, 0.04),
       0 0 0 1px rgba(255, 255, 255, 0.035),
       0 8px 24px rgba(0, 0, 0, 0.14),
-      0 0 24px rgba(255, 72, 132, 0.04),
-      0 0 20px rgba(74, 104, 255, 0.03);
+      0 0 24px rgba(236, 72, 153, 0.04),
+      0 0 20px rgba(59, 130, 246, 0.03);
   }
 
   html[data-theme="light"] & {
-    --login-input-border: rgba(24, 34, 49, 0.1);
+    --login-input-border: rgba(0, 0, 0, 0.1);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.72),
-      0 10px 28px rgba(24, 34, 49, 0.055);
+      0 10px 28px rgba(0, 0, 0, 0.055);
 
     &:focus {
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.82),
-        0 0 0 1px rgba(76, 141, 255, 0.18),
-        0 14px 34px rgba(24, 34, 49, 0.075);
+        0 0 0 1px rgba(59, 130, 246, 0.18),
+        0 14px 34px rgba(0, 0, 0, 0.075);
     }
   }
 `;
 
 const Button = styled.button<{ disabled?: boolean }>`
-  width: min(100%, 230px);
+  width: min(100%, 320px);
   padding: 0.82rem 0.95rem;
   margin-top: 0.45rem;
   border-radius: 999px;
-  font-size: 0.73rem;
-  min-height: 42px;
+  font-size: 15px;
+  min-height: 50px;
   font-weight: 700;
   letter-spacing: 0.02em;
   border: 1px solid var(--login-button-border, rgba(255, 255, 255, 0.06));
   background: var(--login-button-bg);
-  color: var(--login-text);
+  color: var(--login-button-text, #0a0a0a);
   backdrop-filter: blur(10px) saturate(108%);
   -webkit-backdrop-filter: blur(10px) saturate(108%);
   box-shadow:
@@ -702,10 +663,10 @@ const Button = styled.button<{ disabled?: boolean }>`
         `}
 
   html[data-theme="light"] & {
-    --login-button-border: rgba(24, 34, 49, 0.12);
+    --login-button-border: rgba(0, 0, 0, 0.12);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.78),
-      0 12px 30px rgba(24, 34, 49, 0.08);
+      0 12px 30px rgba(0, 0, 0, 0.08);
   }
 `;
 
@@ -719,30 +680,12 @@ const Message = styled.div<{ tone?: "ok" | "error" | "muted" }>`
     tone === "ok"
       ? "var(--mc-accent)"
       : tone === "error"
-        ? "#ff8b98"
+        ? "#f87171"
         : "var(--login-message-muted)"};
   transition: opacity 0.2s ease;
 `;
 
-const Badge = styled.div`
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  padding: 5px 9px;
-  font-size: 9px;
-  border-radius: 999px;
-  color: #fff4c7;
-  background: rgba(255, 218, 121, 0.09);
-  border: 1px solid rgba(255, 218, 121, 0.18);
-  backdrop-filter: blur(10px);
-  letter-spacing: 0.04em;
 
-  html[data-theme="light"] & {
-    color: #785200;
-    background: rgba(255, 197, 64, 0.16);
-    border-color: rgba(158, 110, 0, 0.18);
-  }
-`;
 
 const PostSplashScreen = styled.div<{ show: boolean }>`
   position: fixed;
@@ -797,21 +740,27 @@ const Copyright = styled.p`
 
 /* ---------------- Components ---------------- */
 export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
+  useLanguage();
   const { theme } = useMiraTheme();
   const logo = `/branding/MIRA_${theme === "dark" ? "W" : "B"}.png`;
-  const [baseUrl, setBaseUrl] = useState("");
+  // No address is typed here: the browser finds the satellite by probing
+  // the candidate addresses in session.ts (last connected address first,
+  // then the AP example address from the docs). Only the ID and password
+  // are entered.
   const [user, setUser] = useState("");
   const [pass, setPass] = useState("");
 
   const [status, setStatus] = useState<
     "idle" | "connecting" | "success" | "error"
   >("idle");
+  // Why the last attempt failed: the satellite rejected the ID/password,
+  // or no satellite answered at all. The two cases get different messages.
+  const [errorReason, setErrorReason] = useState<ProbeFailureReason>("unreachable");
   const [dots, setDots] = useState(1);
 
-  const [isMasterActive, setIsMasterActive] = useState(masterFromStorage());
   const [postSplashShow, setPostSplashShow] = useState(false);
 
-  const isEmpty = !baseUrl.trim() || !user.trim() || !pass.trim();
+  const isEmpty = !user.trim() || !pass.trim();
 
   useEffect(() => {
     if (status !== "connecting") return;
@@ -827,39 +776,14 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
   };
 
   const tryConnect = async () => {
-    const api = normalizeBase(baseUrl);
-
-    if (isMasterMatch(api, user, pass)) {
-      try {
-        localStorage.setItem("mira.master", "1");
-        localStorage.setItem("mira.token", `master-${Date.now()}`);
-        localStorage.setItem("mira.user", String(user).trim());
-        setIsMasterActive(true);
-      } catch {}
+    const result = await findSatellite(user, pass);
+    if (result.baseUrl !== null) {
+      const foundApi = normalizeBase(result.baseUrl);
+      saveLastBaseUrl(foundApi);
       setStatus("success");
-      proceedSuccessFlow(api);
-      return;
-    }
-
-    try {
-      const res = await fetch(
-        `${addProto(baseUrl).replace(/\/+$/, "")}/data?t=${Date.now()}`,
-        {
-          headers: {
-            Authorization:
-              "Basic " + btoa(`${String(user).trim()}:${String(pass).trim()}`),
-          },
-          cache: "no-store",
-        },
-      );
-
-      if (res.ok) {
-        setStatus("success");
-        proceedSuccessFlow(api);
-      } else {
-        setStatus("error");
-      }
-    } catch {
+      proceedSuccessFlow(foundApi);
+    } else {
+      setErrorReason(result.reason);
       setStatus("error");
     }
   };
@@ -883,7 +807,7 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
       <Wrapper className="login-card">
         <CardTitle className="login-brand"><img src={logo} alt="MIRA SPACE" /></CardTitle>
         <CardTitle1 className="login-subtitle">MISSION CONTROL</CardTitle1>
-        <CardTitle2 className="login-description">위성과 연결하고, 미션을 시작하세요.</CardTitle2>
+        <CardTitle2 className="login-description">{tx("위성과 연결하고, 미션을 시작하세요.")}</CardTitle2>
 
         <Form
           onSubmit={(e) => {
@@ -892,42 +816,37 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
           }}
         >
           <Input
-            aria-label="장비 주소" autoComplete="url" placeholder="장비 IP 또는 API 주소"
-            value={baseUrl}
-            onChange={(e) => setBaseUrl(e.currentTarget.value)}
-            onKeyDown={onEnterKey}
-          />
-          <Input
-            aria-label="위성 ID" autoComplete="username" placeholder="위성 ID"
+            aria-label={tx("위성 ID")} autoComplete="username" placeholder={tx("위성 ID")}
             value={user}
             onChange={(e) => setUser(e.currentTarget.value)}
             onKeyDown={onEnterKey}
           />
           <Input
             type="password"
-            aria-label="위성 비밀번호" autoComplete="current-password" placeholder="위성 비밀번호"
+            aria-label={tx("위성 비밀번호")} autoComplete="current-password" placeholder={tx("위성 비밀번호")}
             value={pass}
             onChange={(e) => setPass(e.currentTarget.value)}
             onKeyDown={onEnterKey}
           />
 
           <Button type="submit" disabled={isEmpty || status === "connecting"}>
-            {ENABLE_MASTER ? "Connect (MASTER READY)" : "Connect"}
+            {tx("위성에 연결")}
           </Button>
 
           {status === "idle" && <Message tone="muted">&nbsp;</Message>}
 
           {status === "connecting" && (
             <Message tone="muted">
-              Satellite Connecting
+              {tx("위성을 찾는 중...")}
               <DotsFixed>{".".repeat(dots)}</DotsFixed>
             </Message>
           )}
 
           {status === "error" && (
             <Message tone="error">
-              Connection failed. <br />
-              Please check your information and try again.
+              {errorReason === "credentials"
+                ? tx("위성은 찾았지만 ID 또는 비밀번호가 맞지 않습니다. 입력한 ID와 비밀번호를 확인한 뒤 다시 시도해 주세요.")
+                : tx("위성을 찾지 못했습니다. 위성 와이파이에 연결되어 있는지, 위성 전원이 켜져 있는지 확인한 뒤 다시 시도해 주세요.")}
             </Message>
           )}
 
@@ -936,7 +855,6 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
           )}
         </Form>
 
-        {isMasterActive && <Badge>MASTER OVERRIDE ENABLED</Badge>}
       </Wrapper>
 
       <PostSplashScreen show={postSplashShow}>
@@ -946,17 +864,6 @@ export const LoginForm: FC<LoginProps> = ({ onLogin }) => {
   );
 };
 
-console.log(
-  "[ENV SNAPSHOT]",
-  "VITE_ENABLE_MASTER_BACKDOOR=",
-  String(import.meta.env.VITE_ENABLE_MASTER_BACKDOOR),
-  "VITE_MASTER_BASEURL=",
-  import.meta.env.VITE_MASTER_BASEURL,
-  "VITE_MASTER_USER=",
-  import.meta.env.VITE_MASTER_USER,
-  "VITE_MASTER_PASS=",
-  import.meta.env.VITE_MASTER_PASS ? "***set***" : "(empty)",
-);
 
 export const SplashLogin: FC<LoginProps> = ({ onLogin }) => {
   const { theme } = useMiraTheme();

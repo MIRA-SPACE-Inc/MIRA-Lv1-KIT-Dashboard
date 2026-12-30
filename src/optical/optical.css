@@ -1,0 +1,23 @@
+/* 거리센서 page — follows the UI Stacks design system (matte charcoal
+   dark default, light supported). No gradients/neon; data-first. */
+.dist-status{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-start;margin:0 0 12px}
+.dist-status .badge{margin-left:0}
+.dist-badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.06em;
+  border:1px solid var(--line-strong);border-radius:999px;padding:2px 8px;margin-left:6px;
+  color:var(--muted);vertical-align:middle;text-transform:uppercase}
+.dist-badge.measured{color:var(--green,#4ade80);border-color:color-mix(in srgb,var(--green,#4ade80) 45%,transparent)}
+.dist-badge.computed{color:var(--blue,#4da3ff);border-color:color-mix(in srgb,var(--blue,#4da3ff) 45%,transparent)}
+.dist-span{grid-column:1/-1}
+.dist-big{font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:8px 0}
+.dist-big small{font-size:16px;color:var(--muted);font-weight:600}
+.dist-chart{width:100%;height:auto;display:block;margin-top:8px}
+.dist-axis{fill:var(--faint);font-size:11px}
+.dist-bars{display:flex;flex-direction:column;gap:9px;margin:10px 0}
+.dist-bar-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12.5px}
+.dist-bar-row span{color:var(--muted)}
+.dist-bar-track{height:9px;background:var(--inset);border-radius:99px;overflow:hidden}
+.dist-bar-track i{display:block;height:100%;border-radius:99px;transition:width .5s ease}
+.dist-bar-row b{text-align:right;font-variant-numeric:tabular-nums}
+.dist-ack{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.dist-warn{color:var(--amber,#f59e0b);font-size:13px;line-height:1.6;border-left:2px solid var(--amber,#f59e0b);padding-left:10px;margin:10px 0}
+@media(max-width:700px){.dist-big{font-size:32px}.dist-ack{grid-template-columns:1fr}}

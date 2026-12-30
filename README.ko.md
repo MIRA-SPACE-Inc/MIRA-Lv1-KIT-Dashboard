@@ -1,16 +1,16 @@
 <div align="center">
 
-# MIRA-L1-KIT-Dashboard
+# MIRA-Lv1-KIT-Dashboard
 
 [![License](https://img.shields.io/badge/License-MS--NC--1.0-121212)]()
 
-![React](https://img.shields.io/badge/React-19.1-blue)
+![React](https://img.shields.io/badge/React-19.2-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue)
-![Vite](https://img.shields.io/badge/Vite-6.x-blue)
-![Node](https://img.shields.io/badge/Node-%E2%89%A518.x-brightgreen)
+![Vite](https://img.shields.io/badge/Vite-7.x-blue)
+![Node](https://img.shields.io/badge/Node-%E2%89%A522-brightgreen)
 
-> **Mira Space CubeSat Kit Lv.1 (MIRA-Launchpad)** 대시보드.  
-> **React 19 + TypeScript 5.8 + Vite 6** 기반으로 텔레메트리/헬스/3D 자세를 실시간 시각화합니다.
+> **미라스페이스 큐브위성 키트 Lv.1 (MIRA Launchpad)** 미션 컨트롤 대시보드입니다. **React 19 + TypeScript 5.8 + Vite 7**로 만들었습니다.
+> 센서 텔레메트리, 장치 상태, 카메라 촬영, 3D 자세를 실시간으로 보여줍니다.
 
 **[English](README.md)** · **한국어**
 
@@ -19,160 +19,99 @@
 
 ## ✨ 특징
 
-- **실시간 텔레메트리**: Wi-Fi/LAN, 전원(전압/전류), 환경(온도/습도/기압), 시스템 헬스  
-- **3D 자세**: `@react-three/fiber` + `three` 기반 오리엔테이션 큐브  
-- **차트**: `recharts` 히스토리 플롯  
-- **스타일/UI**: `styled-components`, `react-icons`  
-- **확장성**: 모듈형 위젯, 커스텀 훅, 클린 아키텍처
-
-> UI에서 기압을 **1기압(1013.25 hPa) 기준 정규화**로 표시하는 옵션 제공:  
-> `press_atm = press_hpa / 1013.25` → 예: `1.01 atm`.
+- **종합관제**: 자세·환경·전력·장치 상태를 한 화면에서 확인
+- **자세 센서**: 출고 사양은 **MPU9250(9축, 지자기 포함)**이며, MPU6500(6축)도 자동 판별해 지원
+- **거리센서 페이지**: ToF 거리, 컬러센서(RGB/Clear), 조도·색온도
+- **카메라**: 촬영 토큰(전원 시 10개, 재부여 가능), 좌우 반전 프리뷰
+- **블루투스(외장 BoT-nLE523)**: 메인 위성(수집자)/서브 위성 역할, 상대 위성 리스트·상세 팝업, RSSI 거리 추정
+- **안전모드**: 최소 텔레메트리와 기능 제한, 오른쪽 패널에서 해제
+- **센서 보정**: 자이로, 가속도(6면), 지자기, 컬러 화이트, ToF 오프셋, CdS 암전류, 고도 기준, RTC
+- **IP 자동 탐색**: ID와 비밀번호만으로 로그인 — 위성 주소는 자동으로 찾습니다(IP 입력란 없음)
+- **6개 언어**: 영어·일본어·중국어·프랑스어·힌디어·러시아어(한국어 원본 포함)
+- **3D 자세**: 분해 뷰와 좌표축을 갖춘 위성 모델 (`@react-three/fiber` + `three`)
+- **차트**: 텔레메트리 추이 그래프 (`recharts`, 최근 1분 유지, CSV/JSON 다운로드)
 
 ---
 
 ## 🚀 빠른 시작 (중요)
 
-> **반드시 의존성 설치 후 개발 서버를 실행하세요.**  
+> **의존성을 설치한 뒤 개발 서버를 실행해야 합니다.**
 > 아래 패키지 매니저 중 **하나만** 사용하세요.
 
-**Yarn (권장)**
-```bash
-yarn install
-# 환경에 따라 "all" 패키지 관련 오류가 뜨면 다음을 실행 후 재시도:
-# yarn add all
-yarn dev
-```
-
-npm
-
+**npm (권장)**
 ```bash
 npm install
 npm run dev
 ```
 
-pnpm
-
+**Yarn**
 ```bash
-pnpm install
-pnpm dev
+yarn install
+yarn dev
 ```
 
-• 개발 서버: http://localhost:5173
-• 프로덕션 빌드 & 미리보기:
+- 개발 서버: http://localhost:5173
+- 먼저 PC를 위성 와이파이 AP에 연결한 뒤, 위성 ID와 비밀번호로 로그인하세요. 주소는 자동으로 탐색합니다.
+- 프로덕션 빌드 + 미리보기:
 
 ```bash
-yarn build
-yarn preview
+npm run build
+npm run preview
 ```
+
+> ⚠️ **비밀번호 주의**: 대시보드 비밀번호(`HTTP_PASSWORD`)는 **와이파이 비밀번호(`AP_PASSWORD`)와 달라야 하고 8자리 이상**이어야 합니다. 조건을 못 맞추면 와이파이는 되는데 대시보드 로그인이 안 됩니다.
+>
+> 펌웨어: **Mira-Launchpad-v1.0.5**. 와이파이 기능이 없는 PC는 별도로 USB 와이파이 동글을 구매해 장착해야 합니다.
 
 ## ⚙️ 스크립트
-스크립트	      설명
-`yarn dev`	      Vite 개발 서버 시작
-`yarn build`	    타입체크 + Vite 빌드 (`tsc -b && vite build`)
-`yarn preview`    빌드 결과 미리보기
-`yarn lint`	      ESLint 9 실행
-
+| 스크립트 | 설명 |
+|---|---|
+| `npm run dev` | Vite 개발 서버 실행 |
+| `npm run build` | 타입 검사 + Vite 빌드 (`tsc -b && vite build`) |
+| `npm run preview` | 빌드 결과 미리보기 |
+| `npm run lint` | ESLint 9 실행 |
+| `npm run test:mission` | 미션·자세·거리센서·원문 프로토콜 검사 |
+| `npm run test:i18n` | 전체 소스 다국어 검사(6개 언어) |
 
 ## 🧱 기술 스택 & 의존성
-런타임/빌드: Node ≥18, Vite 6
+런타임/빌드: Node ≥22, Vite 7.3
 
-코어: React 19.1, ReactDOM 19.1, TypeScript 5.8
+코어: React 19.2, ReactDOM 19.2, TypeScript 5.8
 
 3D: `three@^0.176.0`, `@react-three/fiber@^9.1.2`, `@react-three/drei@^10.0.7`
 
 차트/UI: `recharts@^2.15.3`, `styled-components@^6.1.18`, `react-icons@^5.5.0`
 
-린트: `ESLint 9`, `@eslint/js`, `typescript-eslint@^8.30.1`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`
-
-참고: `package.json`에 `all` 패키지가 선언되어 있습니다. 일반적으로 `yarn install` / `npm install`로 함께 설치되며, 환경 문제로 누락되면 `yarn add all`(또는 `npm i all`) 실행 후 재시도하세요.
-
+린트: ESLint 9, `@eslint/js`, `typescript-eslint@^8.30.1`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`
 
 ## 📦 디렉터리 구조 (예시)
-```css
+```text
 src/
-  assets/
-  components/
-    OrientationCube/
-    TelemetryCards/
-    Charts/
-  hooks/
-  lib/
-  pages/
-  styles/
+  assets/               # 로고/이미지
+  components/           # 공용 UI
+  lib/                  # 세션, 다국어, 헬퍼
+  mission/              # 미션 컨트롤 페이지와 위젯
   App.tsx
   main.tsx
+scripts/                # 미션·다국어·프로토콜 검사
+public/                 # 정적 자산(브랜딩, 모델)
 ```
 
-## 🔧 환경 변수 (.env)
-로컬 환경 파일 생성:
+## 🔧 환경 변수
+일반 사용에는 `.env` 파일이 필요 없습니다. 펌웨어가 localhost 출처에 CORS 헤더를 보내지 않으므로, 개발 서버가 `/api/v1/*` 요청을 위성으로 프록시합니다(기본 `http://192.168.4.1`, `VITE_MIRA_TARGET`으로 변경 가능).
 
-```bash
-cp .env.example .env.local
-```
-
-.env.local 예시:
-
-```dotenv
-VITE_API_BASE=http://192.168.4.1:8080
-VITE_WS_URL=ws://192.168.4.1:8081/ws
-
-# (옵션) MQTT
-VITE_MQTT_URL=wss://broker.example.com:8083/mqtt
-VITE_MQTT_TOPIC=mira/l1/telemetry/#
-
-# 카메라/스냅샷
-VITE_CAMERA_SNAPSHOT_URL=http://192.168.4.1:8080/cam.jpg
-
-# UI/리프레시
-VITE_TELEMETRY_REFRESH_MS=1000
-VITE_DEBUG=true
-```
-> 비밀값은 커밋하지 마세요. `.env*`는 반드시 `.gitignore`에 포함합니다.
-
-
+> 비밀값은 절대 커밋하지 마세요. `.env*`가 `.gitignore`에 있는지 확인하세요.
 
 ## 🧪 린트 (ESLint 9)
-이 리포지토리는 ESLint 9 + TypeScript 설정을 포함합니다.
+ESLint 9와 TypeScript 지원을 기본으로 포함합니다.
 
-• 실행:
 ```bash
-yarn lint
+npm run lint
 ```
-
-• 설치된 플러그인에 맞춘 eslint.config.js 예시:
-```js
-// eslint.config.js
-import js from '@eslint/js'
-import tseslint from 'typescript-eslint'
-import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
-import globals from 'globals'
-
-export default tseslint.config(
-  js.configs.recommended,
-  ...tseslint.configs.recommended,
-  {
-    languageOptions: {
-      globals: { ...globals.browser, ...globals.node },
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-    plugins: {
-      'react-hooks': reactHooks,
-      'react-refresh': reactRefresh,
-    },
-    rules: {
-      ...reactHooks.configs.recommended.rules,
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
-    },
-  }
-)
-```
-
 
 ## 📡 텔레메트리 계약 (샘플)
+위성은 `/api/v1/*` 아래 세션 쿠키 HTTP API를 제공합니다. 빠른 자세 줄(A)은 24칸, 전체 텔레메트리 줄(T)은 152칸이며, 카메라 토큰(150–151칸)과 안전모드(152칸)를 포함합니다.
+
 ```json
 {
   "schema": "1.0.0",
@@ -186,37 +125,33 @@ export default tseslint.config(
 }
 ```
 
-
 ## 🧭 호환성 매트릭스
-  항목	    최소	                              권장
-Node.js  	18.x	                            20.x
-npm	      8.x    	                          10.x
-Yarn    	1.22.x	                          1.22.15
-Vite	    6.x	                              6.x 최신
-브라우저	Chrome/Edge/Firefox/Safari 최신 2버전	
-
+| 항목 | 최소 | 권장 |
+|---|---|---|
+| Node.js | 22.x | 22.x 최신 |
+| npm | 10.x | 10.x 최신 |
+| Vite | 7.x | 7.x 최신 |
+| 브라우저 | Chrome/Edge/Firefox/Safari 최근 2개 버전 | |
 
 ## 🧯 문제 해결
-“all” 모듈을 찾을 수 없음 / 해상도 오류 → `yarn add all`(또는 `npm i all`) 후 `yarn dev` 재시도
+- **위성을 찾지 못함** → PC가 위성 와이파이 AP에 연결됐는지, 위성 전원이 켜졌는지 확인하세요. 대시보드는 기억된 주소 → 192.168.4.1 / 3.1 / 5.1 / 2.1 / 10.1 순서로 탐색합니다.
+- **와이파이는 되는데 로그인 실패** → 대시보드 비밀번호가 와이파이 비밀번호와 다르고 8자리 이상인지 확인하세요.
+- **포트 사용 중** → Vite 포트를 바꾸세요: `npm run dev -- --port 5174`.
+- **3D 위젯이 멈춤** → 자세 값 매핑(roll/pitch/yaw 또는 쿼터니언)과 텔레메트리 수신을 확인하세요.
 
-포트 충돌 → `vite --port 5174` 실행 또는 환경변수/CLI로 포트 변경
-
-데이터 미표시 → `VITE_WS_URL` / `VITE_API_BASE` / `CORS` / 네트워크 연결 확인
-
-3D 위젯이 움직이지 않음 → 자세 소스(roll/pitch/yaw 또는 quaternion) 매핑 확인
 <div align="center">
+
 ## 🔐 라이선스
-본 프로젝트는 Mira Space Non-Commercial License (MS-NC) 하에 배포됩니다.
-교육/비영리 목적에 한해 사용할 수 있으며, 상업적 사용은 사전 서면 동의 없이 금지됩니다.
-자세한 내용은 [LICENSE.md](LICENSE.md)를 참고하세요. 
+이 프로젝트는 Mira Space Non-Commercial License(MS-NC)로 배포됩니다.
+교육 및 비영리 사용만 허용되며, 사전 서면 동의 없는 상업적 사용은 금지됩니다.
 
-상업 라이선스: support@miraspace.ai
+[LICENSE.md](LICENSE.md)를 참고하세요.
 
-**© 2025 Mira Space Inc. *All Rights Reserved.**
+상업 라이선스 문의: **support@miraspace.ai**
+
+**© 2026 Mira Space Inc. *All Rights Reserved.***
 </div>
 
 ## Launchpad Level 1 Dashboard
 
-[실행·Demo·ESP32 연동 안내](docs/LAUNCHPAD.md) · [통신 JSON 예시](docs/protocol-examples.json) · [검증 기록](docs/VALIDATION.md)
-
-Run `npm run dev` and open `http://localhost:5173/?demo=1`. Run `npm run test:mission` for deterministic BLE and mission validation.
+`npm run dev`를 실행해 `http://localhost:5173/`을 열고, 위성 ID와 비밀번호로 로그인하세요. 검증은 `npm run test:mission`과 `npm run test:i18n`으로 합니다.

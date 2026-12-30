@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { FiMoon, FiSun } from "react-icons/fi";
 import { useMiraTheme } from "../theme";
+import { tx, useLanguage } from "../i18n";
 
 const ToggleButton = styled.button`
   position: relative;
@@ -22,12 +23,12 @@ const ToggleButton = styled.button`
       rgba(255, 255, 255, 0.035)
     )
   );
-  color: var(--theme-toggle-text, #e8eef6);
+  color: var(--theme-toggle-text, #f5f5f4);
   box-shadow: var(--theme-toggle-shadow, 0 10px 24px rgba(0, 0, 0, 0.16));
   backdrop-filter: blur(16px) saturate(145%);
   -webkit-backdrop-filter: blur(16px) saturate(145%);
   cursor: pointer;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 750;
   letter-spacing: 0.08em;
   white-space: nowrap;
@@ -43,7 +44,7 @@ const ToggleButton = styled.button`
   }
 
   &:focus-visible {
-    outline: 2px solid var(--theme-focus, rgba(76, 141, 255, 0.72));
+    outline: 2px solid var(--theme-focus, rgba(245, 245, 244, 0.55));
     outline-offset: 3px;
   }
 
@@ -60,6 +61,7 @@ const ToggleButton = styled.button`
 `;
 
 export default function ThemeToggle() {
+  useLanguage();
   const { theme, toggleTheme } = useMiraTheme();
   const isLight = theme === "light";
 
@@ -67,11 +69,11 @@ export default function ThemeToggle() {
     <ToggleButton
       type="button"
       onClick={toggleTheme}
-      aria-label={`Switch to ${isLight ? "dark" : "light"} mode`}
-      title={`Switch to ${isLight ? "dark" : "light"} mode`}
+      aria-label={tx(isLight ? "다크 모드" : "라이트 모드")}
+      title={tx(isLight ? "다크 모드" : "라이트 모드")}
     >
       {isLight ? <FiSun /> : <FiMoon />}
-      <span>{isLight ? "LIGHT" : "DARK"}</span>
+      <span>{tx(isLight ? "라이트 모드" : "다크 모드")}</span>
     </ToggleButton>
   );
 }

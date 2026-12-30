@@ -11,7 +11,7 @@ npm install
 npm run dev -- --host 127.0.0.1
 ```
 
-Demo: http://127.0.0.1:5173/?demo=1 . 실제 장비는 로그인 화면의 장비 연결을 사용합니다. 설정 파일이나 외부 계정 없이 Demo를 사용할 수 있습니다.
+실제 장비: http://127.0.0.1:5173/ — 로그인 화면에서 위성 ID·비밀번호를 입력하면 브라우저가 위성 주소를 스스로 찾습니다. IP 입력란은 없습니다.
 
 ```sh
 npm run test:mission
@@ -35,28 +35,27 @@ npm run preview
 
 `src/mission/model.ts`: UI 공통 데이터 모델과 신선도·Quaternion 계산.
 `engine.ts`: Demo 공급 및 BLE·미션 상태 전이.
-`transport.ts`: 기존 펌웨어 변환, 확장 WebSocket, 런타임 데이터 검증.
+`transport.ts`: Demo/마스터 프레임 변환, 런타임 데이터 검증. `firmware.ts`: 실제 MiraCamV1 펌웨어 HTTP 클라이언트(`v1Satellite`/`v1PeerSatellite`/`v1Network`, 250 ms 폴링·1초 샘플, 세션 쿠키 인증).
 `useMissionSystem.ts`: React 구독, 명령 전송, 이미지 검증.
 `LaunchpadPages.tsx`: 8개 화면. `export.ts`: CSV.
 `protocol.ts`: **연동 제안** TypeScript 메시지 계약. `docs/protocol-examples.json`: JSON 예시.
 
-각 reading에는 ID, sequence, measuredAt, receivedAt, valid가 있습니다. 수신 시각은 브라우저가 부여합니다. measuredAt은 장치 Unix epoch ms이며 동기화 전이면 clockSynced=false로 보내고 deviceTime에 장치 uptime ms를 추가할 수 있습니다. 화면은 수신 경과로 3초 신선도를 판정하며 장치 간 동시 측정은 보장하지 않습니다. 펌웨어는 오래된 센서 값을 새로운 패킷에 재포장할 경우 반드시 valid=false로 보내야 합니다.
+각 reading에는 ID, sequence, measuredAt, receivedAt, valid가 있습니다. 수신 시각은 브라우저가 부여합니다. 실물 펌웨어는 epoch measuredAt을 보내지 않으므로, Live 모드에서는 브라우저 수신 시각을 measuredAt으로 쓴다. RTC `local_time`은 문자열로 별도 표시한다. 화면은 수신 경과로 3초 신선도를 판정하며 장치 간 동시 측정은 보장하지 않습니다.
 
-단위: 거리 m, 자세 degree, Quaternion [x,y,z,w] 오른손 좌표계 body→world, 전압 V, 잔량 %, 온도 °C, 습도 %, 기압 hPa, CdS 방향별 상대 밝기 0–100. AS7341 F1–F8 순서의 raw counts 8개, Clear/NIR 별도, flickerHz와 flickerValid 별도입니다. 없는 센서는 null, 실패한 측정은 valid=false입니다. 본체 valid=false는 모든 하위 reading을 무효화합니다.
+단위: 거리 m(실물 TOF10120, 0.1–1.8 m), 자세 degree, Quaternion [x,y,z,w] 오른손 좌표계 body→world, 전압 V, 잔량 %(전압 기반 추정치, 실물 펌웨어에서는 보정표가 없어 %가 오지 않으므로 전압만 표시), 온도 °C, 습도 %, 기압 hPa, CdS 방향별 상대 밝기 0–100. 스펙트럼(AS7341 F1–F8 raw counts)은 Demo/제안 계약에만 있으며 실물 펌웨어는 보내지 않는다. 없는 센서는 null, 실패한 측정은 valid=false입니다. 본체 valid=false는 모든 하위 reading을 무효화합니다.
 
 A/B별 설정 ID가 다르거나 sequence가 역행하면 프레임을 제외합니다. uptime 감소는 재부팅으로 취급합니다. 연결 전 B는 빈 상태이고, 해제 후 마지막 값과 수신 경과를 유지합니다. 새 연결에서는 새 B 데이터가 와야 정상 수신입니다. RSSI는 거리로 환산하지 않습니다.
 
-## 실제 ESP32 연결
+## 실제 ESP32 연결 (MiraCamV1 펌웨어, 2026-12-11 확인)
 
-1. 기존 로그인·인증 및 `/ws`, `/data`, `/health`, `/capture` 경로는 유지했습니다. 기존 데이터에 없는 센서·B 정보는 빈 상태로 남습니다. 기존 측정 시각·sequence가 없으면 브라우저 수신 시각·카운터를 대신 사용합니다. 기존 배터리 ADC 환산은 기존 회로의 분압비와 ADC 기준전압에 맞는지 실기로 확인해야 합니다.
-2. 확장 펌웨어를 구현했다면 Live 모드의 시스템 설정에 WebSocket 전체 URL과 A/B ID를 입력하고 연결합니다. `Esp32Transport`가 실제 연결 지점입니다. 연결 실패 시 오류를 유지하며 Demo로 자동 전환하지 않습니다.
-3. ESP32가 센서를 읽고 B의 BLE 데이터를 중계하여 `telemetry`를 보냅니다. 브라우저가 BLE를 직접 탐색하지 않습니다. 펌웨어에서 수업 그룹·ID·서비스 허용 목록, 접근 지속시간, 재시도 제한, 사용자 확인을 검증해야 합니다.
-4. `status`로 Wi-Fi IP/AP 활성/AP 접속자 수 및 BLE 단계를 보고합니다. status는 3초보다 자주 전송하세요. 초록: STA IP, 파랑: AP 활성, 빨강: STA IP 없음 및 AP 접속자 0. 네트워크 상태 미보고 시 LED 상태를 추측하지 않습니다.
-5. 명령 ID를 그대로 응답합니다. 요청 → ACK → 완료/실패, 8초 무응답은 타임아웃입니다. `ble.connect`, `ble.disconnect`, `attitude.zero`, `capture`를 연결하고 멱등성을 보장하세요. 촬영 완료 ACK만으로 사진 성공을 표시하지 않으며 photo 이벤트의 이미지를 받아 디코딩한 뒤 완료합니다.
-6. photo URL은 연결한 WebSocket과 같은 host:port의 HTTP(S) 이미지여야 합니다. 이미지 응답의 MIME·본문·디코딩을 검증합니다. 교차 출처에서는 해당 대시보드 origin을 허용하는 CORS가 필요합니다. HTTPS로 배포하면 장치도 WSS/HTTPS 또는 동일 출처 프록시를 사용해야 합니다. 인증이 필요한 확장 경로는 기존 펌웨어 정책에 맞춰 어댑터에서 연동하세요. 비밀번호를 URL에 넣지 마세요.
-7. B 카메라는 상태·촬영 시각·파일 ID만 BLE로 받습니다. B 영상은 카메라 페이지에서 별도 Wi-Fi 영상 URL을 입력하고 표시를 선택해야 합니다.
+1. 실제 펌웨어는 HTTP만 쓴다. WebSocket `/ws`, `/data`, `/health`, `/capture`는 없다. 로그인·인증은 `POST /api/v1/session`(HTTP Basic + `X-Mira-Client: dashboard`)으로 세션 쿠키(`mira_session`, 30분 미사용 만료)를 받고, 이후 `GET /api/v1/telemetry`를 250 ms마다 조회한다(새 샘플은 1초마다). 사진은 `GET /api/v1/photo`로 JPEG 한 장씩 받는다. 프로브는 `GET /api/v1/session`으로 기존 세션 재개를 먼저 시도한다. 연결 실패 시 오류를 유지하며 Demo로 자동 전환하지 않는다. 펌웨어는 CORS 헤더를 보내지 않으므로, 개발 서버(Vite) 프록시(`/api/v1` → `VITE_MIRA_TARGET`, 기본 `http://192.168.4.1`)를 경유한다. 자세한 계약은 `docs/mira-lv1-firmware-protocol-manual.md` v1.4를 참조한다.
+2. ESP32가 센서를 읽고 B의 BLE 데이터를 중계하여 `satellite_ble.peers`(최대 2대, 읽기 전용)로 보고한다. 브라우저가 BLE를 직접 탐색하지 않는다. BLE 연결 요청·상대 위성 LED 제어 엔드포인트는 없으므로, 상대 위성은 읽기 전용이다.
+3. 텔레메트리 스키마는 `mira.cam-v1.sample`이다. 자세 roll/pitch/yaw는 오지 않고 IMU 원시값만 오므로 대시보드가 현지 계산한다. 스펙트럼(AS7341) 데이터는 없다. 배터리 잔량 %는 보정표가 없어 오지 않으므로 전압만 표시하고, 부하 전류(`load_a`)는 INA 전류 센서 실측이다. 단, 스키매틱 부품명은 INA219인데 펌웨어는 INA226으로 읽으므로, 실장 칩이 INA219면 전력 데이터가 안 나올 수 있다(실물 칩 마킹 확인 필요). `battery_v`는 배터리 단자 전압이 아니라 킬스위치·션트 후단 부하 레일 전압이다. 태양전지 충전 전류는 펌웨어가 솔라 INA U7(0x45)를 읽지 않아 미계측이다. 거리 센서는 TOF10120(0.1–1.8 m, 커넥터 J11)이다. CdS는 전압을 상대 밝기 0–100으로 표시한다. 어느 CdS가 본체의 어느 면인지는 스키매틱에 표기가 없어 방향 표기는 펌웨어 송신 순서 기준이다.
+4. `led.set`, `rtc.sync`, `ble.connect`/`ble.disconnect`, `attitude.zero`, `capture` 명령 엔드포인트는 없다. 대시보드는 해당 버튼을 비활성화하고 "펌웨어 미지원" 안내를 표시한다. LED는 2종이다. 상태 LED 3색(TCA9536)은 on/off만 가능하고, RGB LED 2개(D7/D8, LP5569)는 채널별 PWM으로 색상·밝기 조절이 가능하며, 둘 다 펌웨어가 자동으로 구동한다. 스키매틱 D7/D8을 펌웨어는 D6/D7이라 부른다(스키매틱 D6은 다이오드). 색상 LED는 색상 센서 결과로 펌웨어가 자동으로 켜고 끄며, `/api/v1/color/led-test`·`/api/v1/color/led-white`·`/api/v1/color/white`는 LED on/off가 아니라 색상 LED 테스트·보정 기능이다. 상태 LED(TCA9536)는 텔레메트리에서 상태만 확인한다. 색상 센서 모듈 조명(LED_CTL, GPIO15)은 펌웨어가 구동하지 않아 미구현이다.
+5. photo는 `GET /api/v1/photo`의 JPEG 응답을 검증(MIME·크기·디코딩)한 뒤 기록한다. 프리뷰 스트림은 없다.
+6. 비밀번호를 URL에 넣지 마세요. 대시보드에 비밀번호를 하드코딩하지 마세요.
 
-실제 펌웨어의 확장 계약은 제공되지 않았으므로 제안 계약을 구현했다고 가정하지 않습니다. MPU9250/OV3660/VL53L1X/AS7341/BME280/DS3231/ATmega328P 드라이버, I²C 배선·버스 스케줄, ToF 광원 간섭, 배터리 보정, 실제 LED 주기, 카메라 해상도 적용 및 BLE 안정성은 실기 검증 대상입니다. DS3231 시각은 펌웨어가 measuredAt에 반영해야 합니다. 모터 제어나 실제 도킹 구동 기능은 없습니다.
+실제 펌웨어의 확장 계약(`protocol.ts`)은 제안 단계이며, 실제 펌웨어가 구현했다는 가정이 아니다. MPU9250/OV3660/TOF10120/TCS3472/BME280/DS3231/INA219·INA226 드라이버, I²C 배선·버스 스케줄, ToF 광원 간섭, 배터리 보정, 카메라 해상도 적용 및 BLE 안정성은 실기 검증 대상이다. MPU9250 장착 방향은 스키매틱으로 확정할 수 없어 실물 중력 검증이 필요하다. 카메라 모듈은 펌웨어가 OV3660을 보고하지만 대시보드 표시 라벨은 키트 결정에 따라 OV2640으로 둔다. 카메라 모델은 스키매틱에 기재가 없어 모듈 실물 확인이 필요하다. 모터 제어나 실제 도킹 구동 기능은 없다.
 
 ## 테마와 언어
 

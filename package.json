@@ -8,8 +8,10 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test:mission": "node scripts/check-mission.mjs",
-    "test:i18n": "node scripts/check-i18n.mjs"
+    "test:mission": "node scripts/check-mission.mjs && node scripts/check-attitude.mjs && node scripts/check-optical.mjs && node scripts/check-raw.mjs",
+    "test:i18n": "node scripts/check-i18n.mjs",
+    "test:optical": "node scripts/check-optical.mjs",
+    "test:raw": "node scripts/check-raw.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.0.7",

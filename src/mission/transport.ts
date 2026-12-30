@@ -1,9 +1,14 @@
 import type {MiraTelemetryFrame,MiraHealthData} from '../hooks/useMiraTelemetry';
 import type {Snapshot,Satellite,Reading,Role,Command,Network} from './model';
 import {addEvent,commandUpdate} from './engine';
+export {v1Satellite,v1PeerSatellite,v1Network} from './firmware';
+export type {V1Sample} from './firmware';
 const finite=(v:unknown):v is number=>typeof v==='number'&&Number.isFinite(v);
 const number=(v:unknown)=>v===null||v===undefined||v===''?null:Number.isFinite(Number(v))?Number(v):null;
 const record=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
+/** Legacy flat frames (old /data contract) are gone with the V1 firmware:
+ *  use v1Satellite() for the real mira.cam-v1.sample JSON instead. This
+ *  adapter below maps those real legacy frames into the Satellite model. */
 export function legacySatellite(frame:MiraTelemetryFrame,id:string,receivedAt:number,sequence:number):Satellite {
  const make=<T>(value:T,valid=true):Reading<T>=>({value,valid,measuredAt:receivedAt,receivedAt,sequence,satelliteId:id});
  const roll=number(frame.roll),pitch=number(frame.pitch),yaw=number(frame.yaw),raw=number(frame.battRaw),temp=number(frame.temp),pressure=number(frame.pressure),humidity=number(frame.humidity);
@@ -11,7 +16,7 @@ export function legacySatellite(frame:MiraTelemetryFrame,id:string,receivedAt:nu
  return {id,role:'A',firmware:'legacy / 미보고',uptimeMs:0,sequence,measuredAt:receivedAt,receivedAt,clockSynced:false,valid:true,
  attitude:roll!==null&&pitch!==null&&yaw!==null?make({roll,pitch,yaw,calibrated:frame.calStatus==='NORMAL'}):null,
  battery:v===null?null:make({voltage:v,percent:Math.max(0,Math.min(100,(v-3)/1.2*100))}),
- environment:temp===null||pressure===null?null:make({temperature:temp,pressure,humidity,sensor:humidity===null?'BMP280':'BME280'}),
+ environment:temp===null||pressure===null?null:make({temperature:temp,pressure,humidity,sensor:'BME280'}),
  cds:null,distance:null,spectrum:null,camera:{state:'idle'},missionStage:'미보고'};
 }
 export function legacyNetwork(health:MiraHealthData|null|undefined,now:number):Network|null {if(!health||typeof health.ap_active!=='boolean'||typeof health.ap_clients!=='number'||!health.receivedAt||now-health.receivedAt>=3000)return null;return {staIp:health.wifi_connected&&health.ip?health.ip:null,apActive:health.ap_active,apClients:health.ap_clients,reportedAt:health.receivedAt};}
@@ -25,9 +30,8 @@ function parseSatellite(raw:unknown,receivedAt:number):Satellite|null {
  };
  const sat:Satellite={id,role,sequence,measuredAt:raw.measuredAt,receivedAt,valid:raw.valid,firmware:typeof raw.firmware==='string'?raw.firmware:'unknown',uptimeMs:finite(raw.uptimeMs)?raw.uptimeMs:0,clockSynced:raw.clockSynced===true,attitude:null,battery:null,environment:null,distance:null,cds:null,spectrum:null,camera:{state:'idle'},missionStage:typeof raw.missionStage==='string'?raw.missionStage:'unknown'};
  sat.attitude=read('attitude',v=>['roll','pitch','yaw'].every(k=>finite(v[k]))&&typeof v.calibrated==='boolean'&&(v.quaternion===undefined||(Array.isArray(v.quaternion)&&v.quaternion.length===4&&v.quaternion.every(finite)&&Math.hypot(...v.quaternion)>.001)));
- sat.battery=read('battery',v=>finite(v.voltage)&&finite(v.percent)&&v.percent>=0&&v.percent<=100);
- sat.environment=read('environment',v=>finite(v.temperature)&&finite(v.pressure)&&(v.humidity===null||finite(v.humidity))&&['BME280','BMP280'].includes(String(v.sensor)));
- if(sat.environment?.value.sensor==='BMP280')sat.environment.value.humidity=null;
+ sat.battery=read('battery',v=>finite(v.voltage)&&(finite(v.percent)||v.percent===null)&&(v.percent===null||(v.percent>=0&&v.percent<=100)));
+ sat.environment=read('environment',v=>finite(v.temperature)&&finite(v.pressure)&&(v.humidity===null||finite(v.humidity))&&(v.sensor==='BME280'||v.sensor==='BMP280'));
  sat.spectrum=read('spectrum',v=>Array.isArray(v.bands)&&v.bands.length===8&&v.bands.every(x=>finite(x)&&x>=0)&&finite(v.clear)&&finite(v.nir)&&finite(v.gain)&&v.gain>0&&finite(v.integrationMs)&&v.integrationMs>0&&typeof v.saturated==='boolean'&&typeof v.source==='string'&&(v.flickerHz===null||finite(v.flickerHz))&&typeof v.flickerValid==='boolean');
  for(const key of ['distance','cds'] as const){const r=raw[key];if(record(r)&&typeof r.valid==='boolean'&&finite(r.measuredAt)){
   if(key==='distance'&&finite(r.value)&&r.value>=0)sat.distance={value:r.value,valid:r.valid&&raw.valid===true,measuredAt:r.measuredAt,receivedAt,sequence,satelliteId:id};
@@ -59,15 +63,12 @@ export function ingest(s:Snapshot,input:unknown,expectedA:string,expectedB:strin
  if(input.type==='photo'&&typeof input.commandId==='string'&&typeof input.fileId==='string'&&finite(input.capturedAt)&&typeof input.url==='string'){
   if(!verifiedImageUrl)return false;const cmd=s.commands.find(c=>c.id===input.commandId&&c.action==='capture'&&c.target==='A');if(!cmd||['failed','timeout'].includes(cmd.status)||input.satelliteId!==expectedA)return false;
   if(!/^https?:\/\//.test(input.url))return false;
-  if(!s.photos.some(p=>p.id===input.fileId))s.photos.unshift({id:input.fileId,satelliteId:expectedA,capturedAt:input.capturedAt,receivedAt:s.now,url:verifiedImageUrl,distance:finite(input.distance)?input.distance:null,simulation:false,resolution:s.stillResolution,missionRun:cmd.missionRun});
+  if(!s.photos.some(p=>p.id===input.fileId))s.photos.unshift({id:input.fileId,satelliteId:expectedA,capturedAt:input.capturedAt,receivedAt:s.now,url:verifiedImageUrl,distance:finite(input.distance)?input.distance:null,resolution:s.stillResolution,missionRun:cmd.missionRun});
   s.photos=s.photos.slice(0,40);commandUpdate(s,cmd.id,'complete','사진 이미지 수신 및 검증 완료');if(s.A)s.A.camera={state:'ready',capturedAt:input.capturedAt,fileId:input.fileId};addEvent(s,'PHOTO','사진 파일 메타데이터 수신 · '+input.fileId);return true;
  }return false;
 }
-export class Esp32Transport {
- private ws:WebSocket|null=null;
- constructor(privateUrl:string,onMessage:(value:unknown)=>void,onState:(connected:boolean,error:string)=>void){
-  try{const url=new URL(privateUrl);if(!['ws:','wss:'].includes(url.protocol))throw new Error('ws:// 또는 wss:// 주소가 필요합니다.');this.ws=new WebSocket(url);this.ws.onopen=()=>onState(true,'');this.ws.onmessage=e=>{try{onMessage(JSON.parse(e.data));}catch{onState(true,'JSON 메시지를 해석하지 못했습니다.');}};this.ws.onerror=()=>onState(false,'ESP32 WebSocket 연결 실패');this.ws.onclose=()=>onState(false,'ESP32 연결 종료 · 다시 연결을 선택하세요.');}catch(e){onState(false,e instanceof Error?e.message:'연결 실패');}
- }
- send(c:Command){if(this.ws?.readyState!==WebSocket.OPEN)throw new Error('ESP32 연결이 열리지 않았습니다.');this.ws.send(JSON.stringify({version:1,type:'command',commandId:c.id,action:c.action,target:c.target,args:c.args,requestedAt:c.requestedAt}));}
- close(){if(this.ws){this.ws.onclose=null;this.ws.onerror=null;this.ws.onmessage=null;this.ws.close();this.ws=null;}}
-}
+/* The extended-proposal WebSocket transport is removed: the V1 firmware
+ *  has no /ws endpoint. Live data arrives by HTTP polling of
+ *  /api/v1/telemetry (see src/mission/firmware.ts and
+ *  src/hooks/useMiraTelemetry.ts). Commands the firmware does not
+ *  implement fail as unsupported instead of opening a socket. */

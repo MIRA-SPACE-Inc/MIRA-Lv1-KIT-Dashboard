@@ -1,16 +1,16 @@
 <div align="center">
 
-# MIRA-L1-KIT-Dashboard
+# MIRA-Lv1-KIT-Dashboard
 
 [![License](https://img.shields.io/badge/License-MS--NC--1.0-121212)]()
 
-![React](https://img.shields.io/badge/React-19.1-blue)
+![React](https://img.shields.io/badge/React-19.2-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue)
-![Vite](https://img.shields.io/badge/Vite-6.x-blue)
-![Node](https://img.shields.io/badge/Node-%E2%89%A522.21.x-brightgreen)
+![Vite](https://img.shields.io/badge/Vite-7.x-blue)
+![Node](https://img.shields.io/badge/Node-%E2%89%A522-brightgreen)
 
-> **Mira Space CubeSat Kit Lv.1 (MIRA-Launchpad)** dashboard built with **React 19 + TypeScript 5.8 + Vite 6**.  
-> Visualizes sensor telemetry, device/health, and 3D attitude in real time.
+> **Mira Space CubeSat Kit Lv.1 (MIRA Launchpad)** mission-control dashboard built with **React 19 + TypeScript 5.8 + Vite 7**.
+> Visualizes sensor telemetry, device health, camera captures, and 3D attitude in real time.
 
 **English** · **[한국어](README.ko.md)**
 
@@ -19,59 +19,64 @@
 
 ## ✨ Features
 
-- **Live Telemetry**: Wi-Fi/LAN, power (V/I), environment (temp/hum/pressure), system health  
-- **3D Attitude**: Orientation cube via `@react-three/fiber` + `three`  
-- **Charts**: History plots with `recharts`  
-- **Styling/UI**: `styled-components`, `react-icons`  
-- **Extensible**: Modular widgets, custom hooks, clean architecture
-
-> Pressure can be **normalized to 1 atm** (1013.25 hPa) in UI:  
-> `press_atm = press_hpa / 1013.25` → e.g., `1.01 atm`.
+- **Mission control overview**: attitude, environment, power, and device status in one screen
+- **Attitude sensor**: ships with **MPU9250 (9-axis, magnetometer included)**; MPU6500 (6-axis) is also auto-detected and supported
+- **Distance sensor page**: ToF distance, color sensor (RGB/Clear), illuminance and color temperature
+- **Camera**: capture with camera tokens (10 at power-on, refillable), mirrored preview
+- **Bluetooth (external BoT-nLE523)**: main satellite (collector) / sub satellite roles, peer list and detail popup, RSSI distance estimate
+- **Safe mode**: minimal telemetry with restricted functions, released from the right-side panel
+- **Sensor calibration**: gyro, accelerometer (six-face), magnetometer, color white, ToF offset, CdS dark baseline, altitude reference, RTC
+- **Auto IP discovery**: sign in with ID and password only — the satellite address is found automatically (no IP input)
+- **6 languages**: English, Japanese, Chinese, French, Hindi, Russian (plus Korean source)
+- **3D attitude**: satellite model with explode view and coordinate axes via `@react-three/fiber` + `three`
+- **Charts**: telemetry history plots with `recharts` (latest 1 minute retained, CSV/JSON download)
 
 ---
 
 ## 🚀 Quick Start (Do this first)
 
-> **You must install dependencies and then run the dev server.**  
+> **You must install dependencies and then run the dev server.**
 > **Use exactly one** of the package managers below.
 
-**Yarn (recommended)**
-```bash
-yarn install
-# If your environment complains about the "all" package, ensure it exists:
-# yarn add all
-yarn dev
-```
-npm
-
+**npm (recommended)**
 ```bash
 npm install
 npm run dev
-pnpm
 ```
 
+**Yarn**
 ```bash
-pnpm install
-pnpm dev
+yarn install
+yarn dev
 ```
-• Dev server: http://localhost:5173
-• Production build + preview:
+
+- Dev server: http://localhost:5173
+- Connect your PC to the satellite Wi-Fi AP first, then sign in with the satellite ID and password. The address is discovered automatically.
+- Production build + preview:
 
 ```bash
-yarn build
-yarn preview
+npm run build
+npm run preview
 ```
+
+> ⚠️ **Password caution**: the dashboard password (`HTTP_PASSWORD`) must be **different from the Wi-Fi password (`AP_PASSWORD`)** and **at least 8 characters**. Otherwise Wi-Fi works but the dashboard login does not.
+>
+> Firmware: **Mira-Launchpad-v1.0.5**. A PC without Wi-Fi needs a USB Wi-Fi dongle to join the satellite AP.
+
 ## ⚙️ Scripts
-Script	        What it does
-`yarn dev`    	Start Vite dev server
-`yarn build`  	Type-check + Vite build (`tsc -b && vite build`)
-`yarn preview`	Preview built bundle
-`yarn lint`	    Run ESLint 9
+| Script | What it does |
+|---|---|
+| `npm run dev` | Start Vite dev server |
+| `npm run build` | Type-check + Vite build (`tsc -b && vite build`) |
+| `npm run preview` | Preview built bundle |
+| `npm run lint` | Run ESLint 9 |
+| `npm run test:mission` | Mission/attitude/distance-sensor/raw-protocol checks |
+| `npm run test:i18n` | Full-source i18n audit (6 languages) |
 
 ## 🧱 Tech Stack & Dependencies
-Runtime/Build: Node ≥18, Vite 6
+Runtime/Build: Node ≥22, Vite 7.3
 
-Core: React 19.1, ReactDOM 19.1, TypeScript 5.8
+Core: React 19.2, ReactDOM 19.2, TypeScript 5.8
 
 3D: `three@^0.176.0`, `@react-three/fiber@^9.1.2`, `@react-three/drei@^10.0.7`
 
@@ -79,94 +84,34 @@ Charts/UI: `recharts@^2.15.3`, `styled-components@^6.1.18`, `react-icons@^5.5.0`
 
 Linting: ESLint 9, `@eslint/js`, `typescript-eslint@^8.30.1`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `globals`
 
-Note: The dependency `all` is declared in `package.json`. A standard `yarn install` / `npm install` installs it automatically; if not, run `yarn add all` (or `npm i all`) and retry.
-
 ## 📦 Project Structure (example)
-```csharp
+```text
 src/
   assets/               # logos/images
-  components/
-    OrientationCube/    # 3D attitude widget
-    TelemetryCards/     # status/health cards
-    Charts/             # line charts etc.
-  hooks/                # useTelemetry, useSocket, ...
-  lib/                  # api client, ws/mqtt clients (optional)
-  pages/
-  styles/
+  components/           # shared UI
+  lib/                  # session, i18n, helpers
+  mission/              # mission-control pages and widgets
   App.tsx
   main.tsx
+scripts/                # mission / i18n / protocol checks
+public/                 # static assets (branding, models)
 ```
-  
-## 🔧 Configuration (.env)
-Create a local env file:
 
-```bash
-cp .env.example .env.local
-```
-`.env.local` example:
+## 🔧 Configuration
+No `.env` file is required for normal use. The dev server proxies `/api/v1/*` to the satellite (default `http://192.168.4.1`, override with `VITE_MIRA_TARGET`), because the firmware sends no CORS headers for the localhost origin.
 
-```dotenv
-VITE_API_BASE=http://192.168.4.1:8080
-VITE_WS_URL=ws://192.168.4.1:8081/ws
-
-# (Optional) MQTT
-VITE_MQTT_URL=wss://broker.example.com:8083/mqtt
-VITE_MQTT_TOPIC=mira/l1/telemetry/#
-
-# Camera/Snapshot
-VITE_CAMERA_SNAPSHOT_URL=http://192.168.4.1:8080/cam.jpg
-
-# UI/Refresh
-VITE_TELEMETRY_REFRESH_MS=1000
-VITE_DEBUG=true
-```
-> Never commit secrets. Ensure `.env*` are listed in `.gitignore.`
+> Never commit secrets. Ensure `.env*` are listed in `.gitignore`.
 
 ## 🧪 Linting (ESLint 9)
 This repo ships with ESLint 9 and TypeScript support out of the box.
 
-• Run lint:
 ```bash
-yarn lint
-```
-
-• Suggested `eslint.config.js` (matches installed plugins):
-
-```js
-// eslint.config.js
-import js from '@eslint/js'
-import tseslint from 'typescript-eslint'
-import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
-import globals from 'globals'
-
-export default tseslint.config(
-  js.configs.recommended,
-  ...tseslint.configs.recommended, // TS rules (typescript-eslint v8)
-  {
-    languageOptions: {
-      globals: {
-        ...globals.browser,
-        ...globals.node,
-      },
-      parserOptions: {
-        projectService: true, // TS 5 project service
-        tsconfigRootDir: import.meta.dirname,
-      },
-    },
-    plugins: {
-      'react-hooks': reactHooks,
-      'react-refresh': reactRefresh,
-    },
-    rules: {
-      ...reactHooks.configs.recommended.rules,
-      'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
-    },
-  }
-)
+npm run lint
 ```
 
 ## 📡 Telemetry Contract (sample)
+The satellite serves a session-cookie HTTP API under `/api/v1/*`. Fast attitude lines carry 24 fields (A) and full telemetry lines 152 fields (T), including camera tokens (fields 150–151) and safe mode (field 152).
+
 ```json
 {
   "schema": "1.0.0",
@@ -181,39 +126,32 @@ export default tseslint.config(
 ```
 
 ## 🧭 Compatibility Matrix
-Area	      Minimum	      Recommended
-Node.js      	18.x	        20.x
-npm          	8.x	          10.x
-Yarn	        1.22.x	    1.22.15
-Vite        	6.x	       6.x latest
-Browsers	Last 2 versions of 
-          Chrome/Edge/Firefox/Safari	
-
+| Area | Minimum | Recommended |
+|---|---|---|
+| Node.js | 22.x | 22.x latest |
+| npm | 10.x | 10.x latest |
+| Vite | 7.x | 7.x latest |
+| Browsers | Last 2 versions of Chrome/Edge/Firefox/Safari | |
 
 ## 🧯 Troubleshooting
-Module “all” not found / resolution error → run `yarn add all` (or `npm i all`) then `yarn dev`.
-
-Port in use → change Vite port: `vite --port 5174` or set `VITE_PORT` and pass via CLI.
-
-No data → check `VITE_WS_URL` / `VITE_API_BASE`, CORS, and device reachability.
-
-3D widget static → verify attitude source mapping (roll/pitch/yaw or quaternion).
+- **Satellite not found** → check the PC is joined to the satellite Wi-Fi AP and the satellite is powered on. The dashboard probes the remembered address, then 192.168.4.1 / 3.1 / 5.1 / 2.1 / 10.1.
+- **Wi-Fi connects but login fails** → the dashboard password must differ from the Wi-Fi password and be at least 8 characters.
+- **Port in use** → change the Vite port: `npm run dev -- --port 5174`.
+- **3D widget static** → verify the attitude source mapping (roll/pitch/yaw or quaternion) and that telemetry is arriving.
 
 <div align="center">
+
 ## 🔐 License
 This project is released under Mira Space Non-Commercial License (MS-NC).
 Educational and non-commercial use only. Commercial use is prohibited without prior written consent.
 
-
-See [LICENSE.md](LICENSE.md). 
+See [LICENSE.md](LICENSE.md).
 
 Commercial licensing: **support@miraspace.ai**
 
-**© 2025 Mira Space Inc. *All Rights Reserved.**
+**© 2026 Mira Space Inc. *All Rights Reserved.***
 </div>
 
 ## Launchpad Level 1 Dashboard
 
-[실행·Demo·ESP32 연동 안내](docs/LAUNCHPAD.md) · [통신 JSON 예시](docs/protocol-examples.json) · [검증 기록](docs/VALIDATION.md)
-
-Run `npm run dev` and open `http://localhost:5173/?demo=1`. Run `npm run test:mission` for deterministic BLE and mission validation.
+Run `npm run dev` and open `http://localhost:5173/`, then sign in with the satellite ID and password. Run `npm run test:mission` and `npm run test:i18n` for deterministic validation.

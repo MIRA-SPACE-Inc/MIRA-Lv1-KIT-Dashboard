@@ -1,4 +1,9 @@
-/** ESP32 integration proposal v1. Existing firmware is not assumed to implement it. */
+/** ESP32 integration proposal v1. This is a proposal only: the V1 firmware
+ *  (MiraCamV1) does NOT implement this WebSocket contract. The firmware
+ *  speaks HTTP only — POST/GET/DELETE /api/v1/session, GET
+ *  /api/v1/telemetry, GET /api/v1/photo, POST /api/v1/color/* — polled once
+ *  a second. See src/mission/firmware.ts and
+ *  docs/mira-lv1-firmware-protocol-manual.md for the real contract. */
 import type {Satellite, Reading, Role, LinkState, Network} from './model';
 export type WireReading<T> = Pick<Reading<T>, 'value'|'valid'|'measuredAt'|'deviceTime'>;
 type ReadingKeys = 'attitude'|'battery'|'environment'|'distance'|'cds'|'spectrum';
