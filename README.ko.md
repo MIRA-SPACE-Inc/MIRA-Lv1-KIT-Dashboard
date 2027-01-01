@@ -51,7 +51,12 @@ yarn dev
 ```
 
 - 개발 서버: http://localhost:5173
-- 먼저 PC를 위성 와이파이 AP에 연결한 뒤, 위성 ID와 비밀번호로 로그인하세요. 주소는 자동으로 탐색합니다.
+설치는 평소 인터넷에 연결된 상태에서 먼저 끝내세요. 위성 와이파이는 인터넷이 없어서, 먼저 연결하면 클론과 `npm install`이 실패합니다.
+
+1. Node.js 22 이상 설치
+2. 인터넷 연결 상태에서 `git clone https://github.com/MIRA-SPACE-Inc/MIRA-Lv1-KIT-Dashboard.git` → `cd MIRA-Lv1-KIT-Dashboard` → `npm install`
+3. 그 다음 PC 와이파이를 위성 AP(`MIRA-SAT-XXX`)로 바꾸고 `npm run dev` 실행
+4. 브라우저에서 http://localhost:5173 을 열어 위성 ID와 비밀번호로 로그인 (주소는 자동 탐색)
 - 프로덕션 빌드 + 미리보기:
 
 ```bash
@@ -98,7 +103,7 @@ public/                 # 정적 자산(브랜딩, 모델)
 ```
 
 ## 🔧 환경 변수
-일반 사용에는 `.env` 파일이 필요 없습니다. 펌웨어가 localhost 출처에 CORS 헤더를 보내지 않으므로, 개발 서버가 `/api/v1/*` 요청을 위성으로 프록시합니다(기본 `http://192.168.4.1`, `VITE_MIRA_TARGET`으로 변경 가능).
+일반 사용에는 `.env` 파일이 필요 없습니다. 개발 서버는 `/api/v1/*` 요청을 위성으로 프록시합니다(기본 `http://192.168.4.1`, `VITE_MIRA_TARGET`으로 변경 가능). 펌웨어 v1.0.5는 허용 출처(localhost·사설 IP·file://)에 CORS를 반영하고 `X-Mira-Token` 토큰 인증도 지원하므로, 단일 HTML 대시보드도 직접 연결할 수 있습니다.
 
 > 비밀값은 절대 커밋하지 마세요. `.env*`가 `.gitignore`에 있는지 확인하세요.
 
@@ -149,7 +154,7 @@ npm run lint
 
 상업 라이선스 문의: **support@miraspace.ai**
 
-**© 2026 Mira Space Inc. *All Rights Reserved.***
+**© 2027 Mira Space Inc. *All Rights Reserved.***
 </div>
 
 ## Launchpad Level 1 Dashboard

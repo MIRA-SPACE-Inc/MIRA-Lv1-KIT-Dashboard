@@ -51,7 +51,12 @@ yarn dev
 ```
 
 - Dev server: http://localhost:5173
-- Connect your PC to the satellite Wi-Fi AP first, then sign in with the satellite ID and password. The address is discovered automatically.
+Install first while connected to the internet. The satellite Wi-Fi has no internet, so cloning and `npm install` will fail if you join it first.
+
+1. Install Node.js 22 or later
+2. While online: `git clone https://github.com/MIRA-SPACE-Inc/MIRA-Lv1-KIT-Dashboard.git`, then `cd MIRA-Lv1-KIT-Dashboard` and `npm install`
+3. Then switch the PC Wi-Fi to the satellite AP (`MIRA-SAT-XXX`) and run `npm run dev`
+4. Open http://localhost:5173 and sign in with the satellite ID and password (address is found automatically)
 - Production build + preview:
 
 ```bash
@@ -98,7 +103,7 @@ public/                 # static assets (branding, models)
 ```
 
 ## 🔧 Configuration
-No `.env` file is required for normal use. The dev server proxies `/api/v1/*` to the satellite (default `http://192.168.4.1`, override with `VITE_MIRA_TARGET`), because the firmware sends no CORS headers for the localhost origin.
+No `.env` file is required for normal use. The dev server proxies `/api/v1/*` to the satellite (default `http://192.168.4.1`, override with `VITE_MIRA_TARGET`). Firmware v1.0.5 reflects CORS for allowed origins (localhost, private IP, file://) and supports `X-Mira-Token` authentication, so the single-file HTML dashboard can also connect directly.
 
 > Never commit secrets. Ensure `.env*` are listed in `.gitignore`.
 
@@ -149,7 +154,7 @@ See [LICENSE.md](LICENSE.md).
 
 Commercial licensing: **support@miraspace.ai**
 
-**© 2026 Mira Space Inc. *All Rights Reserved.***
+**© 2027 Mira Space Inc. *All Rights Reserved.***
 </div>
 
 ## Launchpad Level 1 Dashboard
